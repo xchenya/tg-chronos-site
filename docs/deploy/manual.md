@@ -19,6 +19,7 @@ import deployment from '../.vitepress/generated/deployment.json'
 在文件所在目录执行，面板用户可直接启动项目。
 
 ```sh
+docker compose pull
 docker compose up -d
 docker compose ps
 ```

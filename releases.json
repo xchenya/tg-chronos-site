@@ -9,6 +9,7 @@
       "publishedAt": "2026-12-01T08:29:54Z",
       "channel": "Alpha",
       "tag": "0.9.5-alpha.14",
+      "rollingTag": "alpha",
       "digest": "sha256:30a184ec4f64fbebf5f268d247f14323359d8b737ada54ec42282a93578cc9d0",
       "platforms": [
         "linux/amd64",
