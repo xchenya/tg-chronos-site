@@ -1,8 +1,10 @@
 # 配置与镜像摘要
 
+[手动 Compose](./manual#参数说明)直接编辑 `compose.yaml`，使用 Docker 命名卷。一键安装与部署 ZIP 使用下面的 `.env` 与宿主机目录。
+
 | 文件 | 设置 | 默认值与用途 |
 | --- | --- | --- |
-| `.env` | `TG_CHRONOS_IMAGE` | 手动示例使用已发布的短版本标签，一键安装及 ZIP 使用固定摘要 |
+| `.env` | `TG_CHRONOS_IMAGE` | 已验证的固定镜像摘要 |
 | `.env` | `TG_CHRONOS_UPDATE_SOURCE` | `dockerhub`，用于查询更新 |
 | `.env` | `TG_CHRONOS_BIND` / `TG_CHRONOS_PORT` | `127.0.0.1` / `8765`，仅宿主回环可达 |
 | `.env` | `TG_CHRONOS_PUBLIC_ORIGIN` | 使用域名时填写匹配证书和浏览器地址的完整 HTTPS 来源 |
@@ -22,6 +24,6 @@ ZIP 的 SHA-256 校验的是下载文件，镜像 digest 校验的是 Docker Hub
 
 ## 目录与权限
 
-配置、数据库、Session、备份和日志通过独立目录持久化。初始化将数据目录设为 `0700`、凭据设为 `0600`。容器以 UID/GID `10001:10001` 运行，根文件系统只读、移除 capabilities 并禁止提权。无需 Docker socket 或自动更新器。
+配置、数据库、Session、备份和日志持久化在命名卷或独立的宿主机目录。业务目录权限为 `0700`，凭据为 `0600`。容器以 UID/GID `10001:10001` 运行，根文件系统只读、移除 capabilities 并禁止提权。无需 Docker socket 或自动更新器。
 
 一键安装需要普通 Linux Docker 的 UID 映射。使用 rootless Docker 或 user namespace 时，请[按映射设置权限](./troubleshooting#容器无法读取配置)后再手动启动。

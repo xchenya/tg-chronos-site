@@ -14,7 +14,7 @@ npm run build
 npm run preview -- --host 127.0.0.1
 ```
 
-打开预览命令显示的 `/tg-chronos-site/` 路径。直接编写 `docs/` 中的 Markdown。部署包模板在 `tg-chronos-deploy/`，ZIP 和校验文件由构建生成。
+打开预览命令显示的 `/tg-chronos-site/` 路径。直接编写 `docs/` 中的 Markdown。部署模板在 `tg-chronos-deploy/`。手动页面从 `compose.manual.yaml` 和发行清单生成 YAML，一键安装器与 ZIP 使用自己的宿主目录模板。
 
 ## 同步新发行
 

@@ -1,9 +1,59 @@
-# 手动 Docker Compose
+---
+title: Docker Compose
+---
 
-以下命令适用于 Linux 新装。把 `install_dir` 改成一个尚不存在的目录；如需改用其他端口，同时修改 `TG_CHRONOS_PORT` 和末尾健康检查地址。普通用户需要 Docker 权限和 sudo。已有实例请走[升级流程](./upgrade)。
+# Docker Compose {#手动-docker-compose}
+
+## 安装
+
+在空目录新建 `compose.yaml`，或在宝塔、1Panel、Portainer（Docker Standalone）的 Compose 项目中粘贴以下 YAML。每个实例使用独立的项目名和宿主端口。
 
 <!--@include: ../.vitepress/generated/manual.md-->
 
-初始化脚本与 ZIP 共用同一实现，创建持久化目录、独立项目名和随机密码，并将容器使用的目录交给 UID/GID `10001:10001`。
+## 启动
 
-手动示例使用短版本标签。标签可被重新指向，要求固定镜像时，请在拉取前把 `.env` 中的值换成[完整镜像摘要](./configuration#固定镜像)。完成后按[首次管理员登录](./#登录与接入-telegram)继续。
+在文件所在目录执行，面板用户可直接启动项目。
+
+```sh
+docker compose up -d
+docker compose ps
+```
+
+Compose 会创建持久化卷，TG Chronos 首次启动时自动生成独立的管理员密码。服务显示 `healthy` 后即可登录。
+
+## 管理员登录
+
+在 Docker 宿主机打开 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)，用户名为 `admin`。请在受保护的终端读取初始密码。
+
+```sh
+docker compose exec -T chronos cat /config/webui-password
+```
+
+使用面板时，可打开 `chronos` 容器终端并执行 `cat /config/webui-password`。登录后按[账号接入](/wiki/accounts)添加自己的 Telegram 账号。
+
+## 参数说明
+
+| 配置 | 用途 |
+| --- | --- |
+| `image` | 应用版本。使用[发行记录](/releases)中的公开标签。 |
+| `ports` | 默认只绑定宿主回环地址。更换端口时修改中间的 `8765`。 |
+| `volumes` | `config` 保存配置和密钥，`data` 保存数据库、Session 与备份，`logs` 保存日志。 |
+| `ENABLED` / `DRY_RUN` | 默认 `false` / `true`，停用自动化派发并启用试运行。 |
+
+更新时保留项目名和命名卷。[高级配置、固定镜像摘要与权限](./configuration)
+
+## 公网访问
+
+`127.0.0.1:8765:8765` 只绑定宿主回环地址。远程管理可用 SSH 隧道，域名访问建议使用 [HTTPS 反向代理](./https)。改为 `8765:8765` 会在外部网卡发布端口，只适合受控的局域网或 VPN。应用认证仍需符合公开来源与 HTTPS 配置。
+
+## 更新
+
+先[备份命名卷](./backup#命名卷备份与恢复)，然后修改 `image` 为目标版本，再拉取并启动。
+
+```sh
+docker compose pull
+docker compose up -d
+docker compose ps
+```
+
+升级前检查发行记录中的兼容性。需要回退时，使用旧镜像和对应的数据快照。[升级与回退](./upgrade)

@@ -137,37 +137,6 @@ download_dir=$(mktemp -d) && (
     encoding="utf-8",
 )
 (GENERATED / "manual.md").write_text(
-    f"""```sh
-(
-  set -eu
-  umask 077
-  install_dir="$HOME/tg-chronos"
-  mkdir "$install_dir"
-  cd "$install_dir"
-  mkdir config
-
-  cat > compose.yaml <<'COMPOSE_YAML'
-{render("compose.yaml").rstrip()}
-COMPOSE_YAML
-
-  cat > .env.example <<'ENV_EXAMPLE'
-{render(".env.example", image_tag).rstrip()}
-ENV_EXAMPLE
-
-  cat > config/config.env.example <<'POLICY_ENV'
-{render("config/config.env.example").rstrip()}
-POLICY_ENV
-
-  cat > init.sh <<'INIT_SH'
-{render("init.sh").rstrip()}
-INIT_SH
-
-  sh ./init.sh
-  docker compose pull
-  docker compose up -d --wait --wait-timeout 90
-  curl -fsS http://127.0.0.1:8765/healthz
-)
-```
-""",
+    f"```yaml\n{render('compose.manual.yaml', image_tag).rstrip()}\n```\n",
     encoding="utf-8",
 )

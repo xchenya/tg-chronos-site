@@ -2,15 +2,15 @@
 
 ## 镜像拉取失败
 
-确认宿主能访问 Docker Hub 的认证与镜像端点。核对 `.env` 中固定摘要和 Linux 架构。出现镜像不存在、限流或下载超时时，确认[发行记录](/releases)中的标签与摘要，稍后重试或使用你信任的网络代理。已经拉取的固定镜像可用 `docker image inspect` 核对。
+确认宿主能访问 Docker Hub 的认证与镜像端点。核对 `compose.yaml` 中的镜像标签或 `.env` 中的固定摘要，以及 Linux 架构。出现镜像不存在、限流或下载超时时，确认[发行记录](/releases)中的标签与摘要，稍后重试或使用你信任的网络代理。已经拉取的固定镜像可用 `docker image inspect` 核对。
 
 ## 容器无法读取配置
 
-用 `docker compose ps` 和 `docker compose logs --tail 100 chronos` 查看启动失败原因。确认 `config/config.env` 及初始密码文件存在，`config/`、`data/`、`logs/` 归容器 UID/GID 10001 所需的宿主 UID/GID。普通 Linux Docker 使用 `10001:10001`。对于 rootless Docker 或用户命名空间映射，按该映射手动创建相同目录并授权，保留 `0700` 的目录和 `0600` 的凭据权限。
+用 `docker compose ps` 和 `docker compose logs --tail 100 chronos` 查看启动失败原因。手动 Compose 应挂载该项目原有的命名卷。使用 ZIP 或一键安装时，确认 `config/config.env` 及初始密码文件存在，`config/`、`data/`、`logs/` 归容器 UID/GID 10001 所需的宿主 UID/GID。普通 Linux Docker 使用 `10001:10001`。对于 rootless Docker 或用户命名空间映射，按该映射手动创建相同目录并授权，保留 `0700` 的目录和 `0600` 的凭据权限。
 
 ## 端口占用
 
-在 `.env` 为 `TG_CHRONOS_PORT` 选一个未占用的回环端口，重新应用 Compose，同时更新 SSH 转发目标、反代上游和健康检查命令中的宿主端口。
+在手动 Compose 的 `ports` 或 ZIP 的 `.env` 中选一个未占用的宿主端口，重新应用 Compose，同时更新 SSH 转发目标、反代上游和健康检查命令中的宿主端口。
 
 ## 登录或 HTTPS 异常
 

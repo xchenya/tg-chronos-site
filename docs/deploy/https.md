@@ -6,7 +6,7 @@
 | --- | --- |
 | 回环（默认） | `127.0.0.1:8765:8765` 只接受宿主回环流量。异地访问可用 SSH 隧道。 |
 | HTTPS 反代（推荐） | 客户端连 HTTPS 站点，代理把请求转发给应用。应用端口继续绑定回环，或仅通过专用 Docker 网络提供给代理。 |
-| 直接发布端口 | 在 `.env` 设置 `TG_CHRONOS_BIND=0.0.0.0`，端口会绑定所有 IPv4 网卡。也可绑定到指定 LAN 或 VPN 地址。仅在可信、隔离的网络中考虑此方式。 |
+| 直接发布端口 | 在手动 Compose 中将 `ports` 改为 `"8765:8765"`，或在 ZIP 的 `.env` 设置 `TG_CHRONOS_BIND=0.0.0.0`，会对外发布端口。也可绑定到指定 LAN 或 VPN 地址。仅在可信、隔离的网络中考虑此方式。 |
 
 直接发布端口只改变网络可达性。Docker 发布端口可能绕过部分宿主防火墙规则，需在上游防火墙或 Docker 的过滤链中实际验证允许范围。[Docker 防火墙文档](https://docs.docker.com/engine/network/packet-filtering-firewalls/)
 
@@ -14,7 +14,7 @@ TG Chronos 默认只接受本机 Host 和已配置 HTTPS Origin 的主机名。�
 
 ## 应用设置
 
-修改 `.env` 后运行 `docker compose up -d --wait --wait-timeout 90`。
+一键安装和 ZIP 用户在 `.env` 设置下面的变量。手动 Compose 用户将同名变量加到 `services.chronos.environment`。改完后用 `docker compose up -d --wait --wait-timeout 90` 应用。
 
 ```dotenv
 TG_CHRONOS_PUBLIC_ORIGIN=https://chronos.example.com

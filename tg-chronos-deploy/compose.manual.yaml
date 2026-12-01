@@ -1,0 +1,45 @@
+services:
+  chronos:
+    image: @IMAGE@
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      ENABLED: "false"
+      DRY_RUN: "true"
+      TG_CHRONOS_UPDATE_SOURCE: dockerhub
+      TG_CHRONOS_WEBHOOK_ENABLED: "false"
+    volumes:
+      - config:/config
+      - data:/data
+      - logs:/logs
+    user: "10001:10001"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    stop_grace_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command:
+      - python
+      - -c
+      - |
+        import os, secrets
+        from pathlib import Path
+
+        os.umask(0o077)
+        password = Path("/config/webui-password")
+        if not password.exists() and not Path("/data/database/admin.sqlite3").exists():
+            with password.open("x") as file:
+                file.write(secrets.token_hex(24) + "\n")
+        os.execlp("python", "python", "-m", "tg_chronos.web", "--host", "0.0.0.0")
+
+volumes:
+  config:
+  data:
+  logs:
