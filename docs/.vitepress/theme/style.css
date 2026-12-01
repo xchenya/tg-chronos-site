@@ -11,6 +11,8 @@
   --vp-c-brand-2: #4c86e6;
   --vp-c-brand-3: #356dce;
   --vp-c-brand-soft: #70a5ff26;
+  --vp-button-brand-hover-bg: #2c60b8;
+  --vp-button-brand-active-bg: #254e94;
 }
 
 .VPHero .image {
@@ -49,29 +51,6 @@
 
 .home-release:hover {
   text-decoration: underline;
-}
-
-.deployment-download {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  margin: 20px 0 8px;
-}
-
-.vp-doc .deployment-button {
-  display: inline-block;
-  padding: 7px 16px;
-  border-radius: 8px;
-  color: #fff;
-  background: var(--vp-c-brand-3);
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.vp-doc .deployment-button:hover {
-  color: #fff;
-  background: var(--vp-c-brand-2);
 }
 
 .VPNav .VPNavBarAppearance,
