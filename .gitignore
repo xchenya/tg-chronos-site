@@ -1,0 +1,7 @@
+node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+docs/.vitepress/generated/
+docs/public/deploy/tg-chronos-deploy-*.zip
+docs/public/deploy/tg-chronos-deploy-*.zip.sha256
+.DS_Store

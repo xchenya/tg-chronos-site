@@ -1,31 +1,26 @@
-# TG Chronos v0.9.5-alpha.13 新装包
+# TG Chronos @VERSION@ 部署包
 
-需要 Linux AMD64 或 ARM64、Docker Engine 和 Docker Compose v2。镜像可匿名拉取。每位使用者单独部署一份实例，配置、Session、SQLite、备份和日志均保存在此目录。解压后进入 `tg-chronos-deploy`，仅在全新目录执行下列初始化。
+在 Linux AMD64 或 ARM64 上准备 Docker Engine、Docker Compose v2、OpenSSL、curl 和解压工具。镜像由 Docker Hub 匿名分发。每位管理员使用独立实例、持久化目录和凭据。
+
+将 ZIP 解压到只有管理员可访问的空目录。进入 `tg-chronos-deploy` 后执行：
 
 ```sh
-umask 077
-cp .env.example .env
-cp config/config.env.example config/config.env
-mkdir -p data/sessions data/database data/backups logs
-openssl rand -hex 24 > config/webui-password
-sudo chown -R 10001:10001 config data logs
-sudo chmod 700 config data data/sessions data/database data/backups logs
-sudo chmod 600 config/config.env config/webui-password
+sh init.sh
 docker compose pull
 docker compose up -d --wait --wait-timeout 90
 curl -fsS http://127.0.0.1:8765/healthz
 ```
 
-若 Docker 使用 rootless 或 user namespace remap，按该主机的 UID 映射赋予容器 UID/GID 10001 相同读写权限。不要改成全员可读写。
+初始化脚本生成独立管理员密码，并将容器使用的目录交给 UID/GID `10001:10001`。普通用户运行脚本需要 sudo。若使用 rootless Docker 或用户命名空间映射，请按宿主映射为容器 UID/GID 10001 手工创建并授权目录。
 
-同机访问 `http://127.0.0.1:8765/`。远程服务器先建立 SSH 隧道，在自己的电脑打开同一地址。
+同机打开 `http://127.0.0.1:8765/`。远程服务器先在自己的电脑运行：
 
 ```sh
 ssh -N -L 8765:127.0.0.1:8765 user@server
 ```
 
-初始管理员为 `admin`。仅自己在宿主终端用 `sudo cat config/webui-password` 查看生成的独立密码。建议在系统设置中设置通行密钥或 TOTP。默认禁止业务派发并启用试运行。
+用户名为 `admin`，在服务器受保护终端用 `sudo cat config/webui-password` 查看初始密码。默认停用自动化执行并开启试运行。登录后可在「设备与安全」配置两步验证或通行密钥。
 
-访问 [Telegram API development tools](https://my.telegram.org/apps) 申请自己的 API ID 和 API Hash。在「API 管理」录入后，在「账号管理」绑定并扫码或按提示登录。每份 Session 只用于这一实例。
+在 [Telegram API development tools](https://my.telegram.org/apps) 申请自己的 API ID 和 API Hash，在工作台「API 管理」中添加，再到「Telegram 账号管理」绑定并扫码或按提示登录。
 
-公网 HTTPS、WSS、备份、手动升级及回退见 [部署指南](https://xchenya.github.io/tg-chronos-site/deploy/)。这份包默认不安装宿主更新器或 Watchtower。保持回环绑定，避免直接把应用端口暴露到互联网。
+HTTPS、WebSocket、备份和手动升级见[部署指南](https://xchenya.github.io/tg-chronos-site/deploy/)。此安装包通过回环访问，自动更新器和外部 Webhook 默认不启用。

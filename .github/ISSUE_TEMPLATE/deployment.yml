@@ -1,0 +1,24 @@
+name: 安装部署问题
+description: 报告安装、代理、备份或升级中的问题
+body:
+  - type: markdown
+    attributes:
+      value: 此反馈公开。请勿上传 Telegram Session、手机号、验证码、API Hash、管理员密码、认证 Cookie、令牌、私人聊天、完整数据库或备份。
+  - type: input
+    id: version
+    attributes:
+      label: 部署版本、操作系统、架构与 Compose 版本
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 操作步骤和出错位置
+      description: 请说明问题发生在解压、启动、登录、代理、备份或升级的哪个步骤。
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 脱敏错误或输出（可选）
+      description: 请只提供相关日志片段。用示例域名替换个人地址，不要粘贴完整配置。

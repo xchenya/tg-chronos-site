@@ -1,0 +1,119 @@
+:root {
+  --vp-c-brand-1: #154fac;
+  --vp-c-brand-2: #205fc1;
+  --vp-c-brand-3: #1554bd;
+  --vp-c-brand-soft: #1554bd16;
+  --vp-home-hero-name-color: var(--vp-c-brand-1);
+}
+
+.dark {
+  --vp-c-brand-1: #8bb7ff;
+  --vp-c-brand-2: #4c86e6;
+  --vp-c-brand-3: #356dce;
+  --vp-c-brand-soft: #70a5ff26;
+}
+
+.VPHero .image {
+  --vp-home-hero-image-background-image: none;
+}
+
+.VPHero .image .image-src {
+  width: 132px;
+  max-width: 50vw;
+}
+
+@media (min-width: 960px) {
+  .VPHero .image .image-src {
+    width: 216px;
+  }
+
+  .VPHero .main .text {
+    font-size: clamp(40px, 4vw, 53px);
+    line-height: 1.14;
+  }
+}
+
+.VPHero .tagline {
+  font-size: 17px;
+  line-height: 1.7;
+  max-width: 31em;
+}
+
+.home-release {
+  display: inline-block;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vp-c-brand-1);
+}
+
+.home-release:hover {
+  text-decoration: underline;
+}
+
+.deployment-download {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 20px 0 8px;
+}
+
+.vp-doc .deployment-button {
+  display: inline-block;
+  padding: 7px 16px;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--vp-c-brand-3);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.vp-doc .deployment-button:hover {
+  color: #fff;
+  background: var(--vp-c-brand-2);
+}
+
+.vp-doc .deployment-checksum {
+  margin: 8px 0 20px;
+  overflow-wrap: anywhere;
+}
+
+.VPNav .VPNavBarAppearance,
+.VPNav .VPNavScreenAppearance,
+.VPNav .VPNavBarExtra {
+  display: none;
+}
+
+.theme-select {
+  appearance: auto;
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 7px;
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.theme-select:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+.theme-select-desktop {
+  display: none;
+  margin-inline-start: 12px;
+}
+
+.theme-select-mobile {
+  margin-top: 12px;
+}
+
+@media (min-width: 768px) {
+  .theme-select-desktop {
+    display: block;
+  }
+}

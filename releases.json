@@ -1,0 +1,100 @@
+{
+  "repository": "docker.io/xchenya/tg-chronos",
+  "current": "v0.9.5-alpha.13",
+  "releases": [
+    {
+      "version": "v0.9.5-alpha.13",
+      "anchor": "alpha-13",
+      "publishedAt": "2026-11-30T16:25:53Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.13",
+      "digest": "sha256:63fe908659c22a703d66114e91b0558b44a7bfa0d34756edf5150f09cf481a7a",
+      "platforms": ["linux/amd64", "linux/arm64"],
+      "changes": [
+        "合并短时间内重复的消息增量读取，会话列表独立刷新。",
+        "更新 WebSocket 运行依赖，保留断线后的 HTTP 降级和消息补差。"
+      ],
+      "limitations": ["手机号验证码由 Telegram 决定送达渠道，部分机器人回执和消息撤回场景仍在验证。", "公开版网页一键升级尚未开放。"]
+    },
+    {
+      "version": "v0.9.5-alpha.12",
+      "publishedAt": "2026-11-30T16:00:12Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.12",
+      "digest": "sha256:2e5c4e8d9c7cb6764923b75ab11b69b6507f0d28f4687c4633df1f4b4d01cfaf",
+      "platforms": ["linux/amd64", "linux/arm64"],
+      "changes": ["普通会话与机器人会话默认使用 WebSocket，连接异常时回退 HTTP。", "消息增量同步尽量保留阅读位置与草稿，异常时可手动重新同步。"],
+      "limitations": ["反向代理需要转发 WebSocket 升级头。不同代理和真实手机上的表现仍需验证。"]
+    },
+    {
+      "version": "v0.9.5-alpha.11",
+      "publishedAt": "2026-11-30T15:14:23Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.11",
+      "digest": "sha256:b93adcfc83d8d44f1b57dccea7f7fec36b697b6eb3e95e3c6e83450a27bcf06a",
+      "platforms": ["linux/amd64", "linux/arm64"],
+      "changes": ["新增按 Telegram 账号保存的「自动加载小图片」设置，可选择 128、256 或 512 KiB 上限。"],
+      "limitations": ["自动加载默认关闭，范围为当前会话附近符合条件的图片。"]
+    },
+    {
+      "version": "v0.9.5-alpha.10",
+      "publishedAt": "2026-11-30T14:25:38Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.10",
+      "digest": "sha256:d7f97fa771a92a58528fe4853c7b2dc7bc295646c638c10df536d100a5be2f3c",
+      "platforms": ["linux/amd64", "linux/arm64"],
+      "changes": ["扩大聊天阅读区，改善窄屏返回列表和输入框高度调整。", "机器人常用命令支持点击发送，聊天内显示发送和回调状态。"],
+      "limitations": ["Telegram 请求超时可能显示「结果未知」，需要核对后再决定是否重试。"]
+    },
+    {
+      "version": "v0.9.5-alpha.7",
+      "publishedAt": "2026-11-30T10:37:46Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.7",
+      "digest": "sha256:274e9b7674163bea34a7dd15eb2b5af76adde2c9621ec71c769c57f7645c809d",
+      "platforms": ["linux/amd64", "linux/arm64"],
+      "changes": ["调整桌面和窄屏导航，将机器人归入会话分类。", "改善会话壁纸、输入栏和筛选位置。"],
+      "limitations": ["公开版网页一键升级尚未开放。"]
+    },
+    {
+      "version": "v0.9.5-alpha.6",
+      "publishedAt": "2026-11-30T09:58:17Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.6",
+      "digest": "sha256:35e0671b3d77e5cc8f1e8eb3662f3309e1c8ceb4d9937b56ab348f7c6abb25a2",
+      "platforms": ["linux/amd64", "linux/arm64"],
+      "changes": ["统一桌面和移动端工作台导航，桌面可展开或固定。", "登录、会话、日志、监控和设置共用四套配色。"],
+      "limitations": ["公开版网页一键升级尚未开放。"]
+    },
+    {
+      "version": "v0.9.5-alpha.5",
+      "publishedAt": "2026-11-30T09:47:08Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.5",
+      "digest": "sha256:5e2c69c95aa267b377cb4a819d265735e853fa8ec60ddf958f7e5ddce389cb88",
+      "platforms": ["linux/amd64", "linux/arm64"],
+      "changes": ["统一网页资源版本，减少更新后浏览器或代理混用旧资源。", "修复会话区宽度及窄屏切换，改进断网后管理员登录状态的恢复。"],
+      "limitations": ["持续出现资源加载问题时需检查反向代理缓存。"]
+    },
+    {
+      "version": "v0.9.5-alpha.4",
+      "publishedAt": "2026-11-30T09:08:37Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.4",
+      "digest": "sha256:556521353c4a3f03dfcf80f1d7a81629f13807d5218f7f1d6f3dba6692b5bd1a",
+      "platforms": ["linux/amd64", "linux/arm64"],
+      "changes": ["整合会话工作台的置顶、贴纸与头像功能。", "新增「关于与更新」，支持 Docker Hub 和 GHCR 版本查询。"],
+      "limitations": ["公共升级兼容清单为空，请使用手动升级。"]
+    },
+    {
+      "version": "v0.9.4-alpha.1",
+      "publishedAt": "2026-11-30T01:33:59Z",
+      "channel": "Alpha",
+      "tag": "0.9.4-alpha.1",
+      "digest": "sha256:424ad3fe465ec268df629c82a6d34215948caf522e9a18b08b74fd95ba373c49",
+      "platforms": ["linux/amd64", "linux/arm64"],
+      "changes": ["补发 v0.9.4-alpha.1 的 Docker Hub 双架构镜像。"],
+      "limitations": ["历史体验版本，新装请优先使用当前部署包。"]
+    }
+  ]
+}
