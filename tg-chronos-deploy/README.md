@@ -25,4 +25,4 @@ ssh -N -L 8765:127.0.0.1:8765 user@server
 
 在 [Telegram API development tools](https://my.telegram.org/apps) 申请自己的 API ID 和 API Hash，在工作台「API 管理」中添加，再到「Telegram 账号管理」绑定并扫码或按提示登录。
 
-HTTPS、WebSocket、备份和手动升级见[部署指南](https://xchenya.github.io/tg-chronos-site/deploy/)。此安装包通过回环访问，自动更新器和外部 Webhook 默认不启用。
+默认只发布到宿主回环地址。对外 HTTPS 与 WebSocket、备份、升级和镜像摘要见[部署指南](https://xchenya.github.io/tg-chronos-site/deploy/)。此安装包通过回环访问，自动更新器和外部 Webhook 默认不启用。

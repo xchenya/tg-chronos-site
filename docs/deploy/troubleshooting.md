@@ -14,7 +14,7 @@
 
 ## 登录或 HTTPS 异常
 
-检查证书域名、地址协议、`TG_CHRONOS_PUBLIC_ORIGIN` 和实际代理地址。故障出现于配置 HTTPS 后时，参见 [HTTPS 与 WebSocket](./https)；首次登录失败时回到[初始凭据](./#首次管理员登录)检查。
+检查证书域名、地址协议、`TG_CHRONOS_PUBLIC_ORIGIN` 和实际代理地址。故障出现于配置 HTTPS 后时，参见 [HTTPS 与 WebSocket](./https)；首次登录失败时回到[初始凭据](./#登录与接入-telegram)检查。
 
 ## 如何反馈
 

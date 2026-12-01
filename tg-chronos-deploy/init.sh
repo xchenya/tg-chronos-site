@@ -10,6 +10,11 @@ for path in .env config/config.env config/webui-password data logs; do
     fi
 done
 
+[ -d config ] && [ ! -L config ] && [ -f .env.example ] && [ -f config/config.env.example ] || {
+    printf '%s\n' '缺少部署模板，或配置目录是符号链接。' >&2
+    exit 1
+}
+
 command -v openssl >/dev/null
 if [ "$(id -u)" -ne 0 ]; then
     sudo -v
@@ -23,9 +28,11 @@ as_root() {
     fi
 }
 
-mkdir -p data/sessions data/database data/backups logs
+mkdir data
+mkdir data/sessions data/database data/backups logs
 cp .env.example .env
-printf '\nCOMPOSE_PROJECT_NAME=chronos-%s\n' "$(openssl rand -hex 6)" >> .env
+project_suffix=$(openssl rand -hex 6)
+printf '\nCOMPOSE_PROJECT_NAME=chronos-%s\n' "$project_suffix" >> .env
 cp config/config.env.example config/config.env
 openssl rand -hex 24 > config/webui-password
 as_root chown -R 10001:10001 config data logs

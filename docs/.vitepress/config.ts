@@ -1,23 +1,37 @@
 import { defineConfig } from 'vitepress'
 
-const base = '/tg-chronos-site/'
+import targets from '../../site-targets.json'
+
+const cloudflare = process.env.CF_PAGES === '1'
+const hostname = targets[cloudflare ? 'cloudflare' : 'github']
+const base = new URL(hostname).pathname
 
 export default defineConfig({
   lang: 'zh-CN',
   title: 'TG Chronos',
   description: '准点 · 自托管的 Telegram 个人账号工作台',
   base,
+  cleanUrls: cloudflare,
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: base + 'chronos.svg' }]
+    ['link', { rel: 'icon', type: 'image/x-icon', sizes: '16x16 32x32 48x48', href: base + 'favicon.ico' }],
+    ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: base + 'favicon-32.png' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: base + 'chronos.svg?v=2' }],
+    ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: base + 'apple-touch-icon.png' }]
   ],
-  sitemap: { hostname: 'https://xchenya.github.io' + base },
+  sitemap: { hostname },
+  transformPageData(page) {
+    if (page.relativePath === '404.md') return
+    const path = page.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, cloudflare ? '' : '.html')
+    page.frontmatter.head ??= []
+    page.frontmatter.head.push(['link', { rel: 'canonical', href: new URL(path, hostname).href }])
+  },
   markdown: { languages: ['bash', 'sh', 'text', 'dotenv', 'nginx', 'yaml'] },
   themeConfig: {
     logo: '/chronos.svg',
     nav: [
       { text: '首页', link: '/' },
-      { text: '部署指南', link: '/deploy/', activeMatch: '^/deploy/' },
-      { text: 'Wiki', link: '/wiki/', activeMatch: '^/wiki/' },
+      { text: '部署指南', link: '/deploy/', activeMatch: '^/deploy(?:/|$)' },
+      { text: 'Wiki', link: '/wiki/', activeMatch: '^/wiki(?:/|$)' },
       { text: '发行记录', link: '/releases' },
       { text: '问题反馈', link: '/feedback' }
     ],
@@ -26,7 +40,9 @@ export default defineConfig({
         {
           text: '部署指南',
           items: [
-            { text: 'Docker Compose 快速安装', link: '/deploy/' },
+            { text: '快速安装', link: '/deploy/' },
+            { text: '手动 Compose', link: '/deploy/manual' },
+            { text: '配置与镜像摘要', link: '/deploy/configuration' },
             { text: 'HTTPS 与 WebSocket', link: '/deploy/https' },
             { text: '备份与恢复', link: '/deploy/backup' },
             { text: '升级与回退', link: '/deploy/upgrade' },
@@ -133,7 +149,7 @@ export default defineConfig({
     outline: { label: '本页目录', level: [2, 3] },
     docFooter: { prev: '上一篇', next: '下一篇' },
     externalLinkIcon: true,
-    footer: { message: '准点 · 独立开发的自托管工具，与 Telegram 官方无隶属关系。 <a href="/tg-chronos-site/third-party-notices.txt">第三方许可</a>' },
+    footer: { message: `准点 · 独立开发的自托管工具，与 Telegram 官方无隶属关系。 <a href="${base}third-party-notices.txt">第三方许可</a>` },
     notFound: { title: '页面未找到', quote: '请从导航查找文档。', linkLabel: '返回首页', linkText: '返回首页' }
   }
 })

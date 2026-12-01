@@ -1,6 +1,16 @@
 # HTTPS 与 WebSocket
 
-使用域名访问时，为域名安装受浏览器信任的 TLS 证书，并让反向代理转发到宿主回环端口。始终保留 Compose 的回环绑定。
+## 回环、反代与直接端口访问 {#连接方式}
+
+| 方式 | 对外可达性 |
+| --- | --- |
+| 回环（默认） | `127.0.0.1:8765:8765` 只接受宿主回环流量。异地访问可用 SSH 隧道。 |
+| HTTPS 反代（推荐） | 客户端连 HTTPS 站点，代理把请求转发给应用。应用端口继续绑定回环，或仅通过专用 Docker 网络提供给代理。 |
+| 直接发布端口 | 在 `.env` 设置 `TG_CHRONOS_BIND=0.0.0.0`，端口会绑定所有 IPv4 网卡。也可绑定到指定 LAN 或 VPN 地址。仅在可信、隔离的网络中考虑此方式。 |
+
+直接发布端口只改变网络可达性。Docker 发布端口可能绕过部分宿主防火墙规则，需在上游防火墙或 Docker 的过滤链中实际验证允许范围。[Docker 防火墙文档](https://docs.docker.com/engine/network/packet-filtering-firewalls/)
+
+TG Chronos 默认只接受本机 Host 和已配置 HTTPS Origin 的主机名。直接访问 LAN IP 的明文 HTTP 可能被拒绝；设置公开来源后，登录 Cookie 需要 HTTPS，通行密钥也与配置的 HTTPS 来源绑定。对外登录请使用 HTTPS 反代或保留回环并使用 SSH 隧道。
 
 ## 应用设置
 
@@ -44,3 +54,23 @@ location / {
 ## 检查连接
 
 从独立网络通过 HTTPS 打开站点，检查证书和管理员登录。连接 Telegram 账号后打开会话看连接状态。浏览器的网络面板可以核对 WebSocket 握手是否为 `101 Switching Protocols`。如果连接失败，自动模式会走 HTTP，可先按[常见问题](/wiki/faq#websocket-连接失败)排查。[Nginx WebSocket 代理说明](https://nginx.org/en/docs/http/websocket.html)
+
+## 反向代理也在 Docker 容器中
+
+为两个服务建立专用网络，例如 `docker network create chronos-proxy`。在两个 Compose 文件中声明同一个外部网络，并分别把应用服务和代理服务接入。应用保留默认网络，供其访问必要的外部服务。
+
+在应用侧追加以下内容。代理侧也声明 `chronos-proxy` 为外部网络，并将代理服务加入该网络。
+
+```yaml
+services:
+  chronos:
+    networks:
+      - default
+      - chronos-proxy
+
+networks:
+  chronos-proxy:
+    external: true
+```
+
+将代理上游改为 `http://chronos:8765`，其余 Host、转发头与 WebSocket 设置沿用上例。代理容器自己的 `127.0.0.1` 只指向代理容器。应用侧将 `TG_CHRONOS_TRUSTED_PROXIES` 设为这个网络中代理的实际 IP，若固定 IP 不便管理，可使用限制成员的最小专用网段。

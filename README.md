@@ -24,3 +24,9 @@ npm run preview -- --host 127.0.0.1
 4. 审查公开文案和安装包，通过后提交到 `main`。Pages 构建完成后，以匿名访问复核页面、下载与哈希。
 
 本仓库的工作流只读取公开站点仓库。公开内容不应包含真实账号、授权会话、私有运维信息或未发布版本。
+
+## 双平台发布
+
+GitHub Pages 使用 `/tg-chronos-site/`。Cloudflare Pages 注入 `CF_PAGES=1` 时使用根路径和 `https://tg-chronos-site.pages.dev/`。两个平台均在仓库根执行 `npm run build`，发布 `docs/.vitepress/dist`。Cloudflare 的生产分支为 `main`，Node.js 读取 `.node-version`，其自带 npm 版本以 `package.json` 的锁定版本为准。
+
+干净目录运行 `npm ci`，分别用 `npm run build` 和 `CF_PAGES=1 npm run build` 验证。预览时使用同样的环境变量。改变现有版本安装文件的内容时，提高该版本的 `bundleRevision`，已发出的 ZIP 与校验文件保留原路径和字节。

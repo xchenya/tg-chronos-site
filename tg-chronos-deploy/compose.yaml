@@ -1,6 +1,6 @@
 services:
   chronos:
-    image: ${TG_CHRONOS_IMAGE:?Set the fixed image in .env}
+    image: ${TG_CHRONOS_IMAGE:?Set the release image in .env}
     user: "10001:10001"
     init: true
     restart: unless-stopped
@@ -10,7 +10,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     tmpfs: [/tmp]
     ports:
-      - "127.0.0.1:${TG_CHRONOS_PORT:-8765}:8765"
+      - "${TG_CHRONOS_BIND:-127.0.0.1}:${TG_CHRONOS_PORT:-8765}:8765"
     environment:
       TG_CHRONOS_POLICY_FILE: /config/config.env
       TG_CHRONOS_UPDATE_SOURCE: ${TG_CHRONOS_UPDATE_SOURCE:-dockerhub}
