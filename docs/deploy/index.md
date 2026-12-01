@@ -15,13 +15,9 @@ import deployment from '../.vitepress/generated/deployment.json'
 
 默认安装到 `/opt/tg-chronos`，端口为 `8765`。可在脚本命令后加 `--dir /绝对路径 --port 其他端口`。请选择一个尚不存在的目录。同一宿主的多份实例须使用不同端口。以 root 登录时可省略命令中的 sudo。安装器会检查依赖、空间和端口，生成独立管理员密码，并在启动后检查健康状态。已有安装请走[升级流程](./upgrade)。
 
-::: details 版本化安装脚本
-
 <DeploymentDownload kind="installer" />
 
-:::
-
-[查看安装脚本源码](https://github.com/xchenya/tg-chronos-site/blob/main/tg-chronos-deploy/install.sh)
+[查看永久安装脚本源码](https://github.com/xchenya/tg-chronos-site/blob/main/tg-chronos-deploy/install-current.sh)
 
 ## 手动 Docker Compose
 
@@ -29,7 +25,15 @@ import deployment from '../.vitepress/generated/deployment.json'
 
 ::: details 部署 ZIP（宿主机目录）
 
+推荐版使用当前推荐发行的固定镜像摘要。
+
 <DeploymentDownload kind="bundle" />
+
+<p v-if="deployment.downloads.alpha">Alpha 滚动版使用 <code>xchenya/tg-chronos:alpha</code>，每次手动拉取时获取标签当时指向的镜像。</p>
+
+<DeploymentDownload kind="alpha" />
+
+指定旧版本或回退时，可从[发行记录](/releases)下载对应版本。
 
 把 ZIP 与校验文件放在一起，使用 `sha256sum -c` 加校验文件名核对。进入解压后的 `tg-chronos-deploy` 目录后运行：
 

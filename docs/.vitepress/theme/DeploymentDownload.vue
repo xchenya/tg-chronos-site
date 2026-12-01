@@ -1,14 +1,23 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { withBase } from 'vitepress'
 import deployment from '../generated/deployment.json'
 
-const props = defineProps<{ kind: 'bundle' | 'installer' }>()
-const file = withBase(`/deploy/${deployment[props.kind]}`)
+const labels = {
+  installer: '下载安装脚本',
+  bundle: '下载推荐版 ZIP',
+  alpha: '下载 Alpha 滚动版 ZIP',
+}
+const props = defineProps<{ kind: keyof typeof labels }>()
+const file = computed(() => {
+  const path = deployment.downloads[props.kind]
+  return path ? withBase(path) : undefined
+})
 </script>
 
 <template>
-  <div class="deployment-download">
-    <a class="deployment-button" :href="file" download>{{ kind === 'bundle' ? '下载部署 ZIP' : '下载安装脚本' }}</a>
+  <div v-if="file" class="deployment-download">
+    <a class="deployment-button" :href="file" download>{{ labels[kind] }}</a>
     <a :href="`${file}.sha256`" download>SHA-256 校验文件</a>
   </div>
 </template>

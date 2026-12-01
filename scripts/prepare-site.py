@@ -11,7 +11,8 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATED = ROOT / "docs/.vitepress/generated"
-DOWNLOADS = ROOT / "docs/public/deploy"
+PUBLIC = ROOT / "docs/public"
+DOWNLOADS = PUBLIC / "deploy"
 DEPLOY = ROOT / "tg-chronos-deploy"
 TARGETS = json.loads((ROOT / "site-targets.json").read_text(encoding="utf-8"))
 DEPLOY_FILES = (".env.example", "README.md", "compose.yaml", "config/config.env.example", "init.sh")
@@ -66,9 +67,7 @@ def checksum_line(path):
     return f"{checksum}  {path.name}\n"
 
 
-def artifact_paths(release):
-    version = release["version"]
-    revision = release.get("bundleRevision", 1)
+def artifact_paths(version, revision):
     if type(revision) is not int or revision < 1:
         raise ValueError("Public bundle revision must be a positive integer")
     artifact_version = version if revision == 1 else f"{version}-r{revision}"
@@ -78,18 +77,27 @@ def artifact_paths(release):
     return [bundle, installer, *checksums]
 
 
+def write_bundle(bundle, version, image):
+    with ZipFile(bundle, "w", compression=ZIP_STORED) as archive:
+        for filename in DEPLOY_FILES:
+            info = ZipInfo(f"tg-chronos-deploy/{filename}")
+            info.create_system = 3
+            info.external_attr = (0o100755 if filename == "init.sh" else 0o100644) << 16
+            archive.writestr(info, render(filename, version, image).encode("utf-8"))
+
+
+def write_checksum(path):
+    path.with_name(f"{path.name}.sha256").write_text(checksum_line(path), encoding="ascii")
+
+
 def checked_artifacts(release):
-    archive_files = artifact_paths(release)
+    version = release["version"]
+    archive_files = artifact_paths(version, release.get("bundleRevision", 1))
     bundle, installer, *checksums = archive_files
     image = f"{repository}@{release['digest']}"
 
     if not any(path.exists() for path in archive_files):
-        with ZipFile(bundle, "w", compression=ZIP_STORED) as archive:
-            for filename in DEPLOY_FILES:
-                info = ZipInfo(f"tg-chronos-deploy/{filename}")
-                info.create_system = 3
-                info.external_attr = (0o100755 if filename == "init.sh" else 0o100644) << 16
-                archive.writestr(info, render(filename, version, image).encode("utf-8"))
+        write_bundle(bundle, version, image)
         installer.write_text(
             with_sites(render("install.sh", version, image))
             .replace("@PLATFORMS@", " ".join(release["platforms"]))
@@ -97,8 +105,8 @@ def checked_artifacts(release):
             .replace("@BUNDLE_SHA256@", checksum_line(bundle).split()[0]),
             encoding="utf-8",
         )
-        for path, checksum in zip((bundle, installer), checksums):
-            checksum.write_text(checksum_line(path), encoding="ascii")
+        for path in (bundle, installer):
+            write_checksum(path)
 
     if not all(path.is_file() for path in archive_files):
         raise ValueError(f"Incomplete deployment archive for {release['version']}")
@@ -127,14 +135,27 @@ if args.archive_version:
     print(*(path.relative_to(ROOT).as_posix() for path in checked_artifacts(releases[args.archive_version])), sep="\n")
     raise SystemExit(0)
 
-bundle, installer, _, installer_checksum = checked_artifacts(current)
+bundle, _, _, installer_checksum = checked_artifacts(current)
 (DOWNLOADS / "current-installer.sha256").write_bytes(installer_checksum.read_bytes())
-public_installer = DOWNLOADS.parent / "install.sh"
+public_installer = PUBLIC / "install.sh"
 public_installer.write_text(
     with_sites((DEPLOY / "install-current.sh").read_text(encoding="utf-8")).replace("@SOURCE@", source),
     encoding="utf-8",
 )
-public_installer.with_name("install.sh.sha256").write_text(checksum_line(public_installer), encoding="ascii")
+write_checksum(public_installer)
+
+public_bundle = DOWNLOADS / "tg-chronos-deploy.zip"
+public_bundle.write_bytes(bundle.read_bytes())
+write_checksum(public_bundle)
+
+alpha_bundle = DOWNLOADS / "tg-chronos-deploy-alpha.zip"
+has_alpha = any(release.get("rollingTag") == "alpha" for release in releases.values())
+if has_alpha:
+    write_bundle(alpha_bundle, "Alpha 滚动版", f"{repository}:alpha")
+    write_checksum(alpha_bundle)
+else:
+    alpha_bundle.unlink(missing_ok=True)
+    alpha_bundle.with_name(f"{alpha_bundle.name}.sha256").unlink(missing_ok=True)
 
 dockerhub = repository.removeprefix("docker.io/")
 version = current["version"]
@@ -143,7 +164,15 @@ image_tag = f"{dockerhub}:{current['tag']}"
 compose_tag = f"{dockerhub}:{current.get('rollingTag', current['tag'])}"
 
 (GENERATED / "deployment.json").write_text(
-    json.dumps({"bundle": bundle.name, "installer": installer.name, "tag": image_tag, "composeTag": compose_tag}) + "\n",
+    json.dumps({
+        "downloads": {
+            "installer": f"/{public_installer.name}",
+            "bundle": f"/deploy/{public_bundle.name}",
+            "alpha": f"/deploy/{alpha_bundle.name}" if has_alpha else None,
+        },
+        "tag": image_tag,
+        "composeTag": compose_tag,
+    }) + "\n",
     encoding="utf-8",
 )
 sections = []
@@ -178,13 +207,19 @@ for release in manifest["releases"]:
         "",
     ])
 
-    bundle_archive, installer_archive, *_ = artifact_paths(release)
-    archives = [path for path in (bundle_archive, installer_archive)
-                if path.is_file() and path.with_name(f"{path.name}.sha256").is_file()]
-    for path in archives:
-        label = "部署 ZIP" if path.suffix == ".zip" else "安装脚本"
-        href = f"./deploy/{path.name}"
-        sections.extend([f'<a href="{href}" download>{label}</a> · <a href="{href}.sha256" download>SHA-256</a>', ""])
+    archive_links = []
+    latest_revision = release.get("bundleRevision", 1)
+    for revision in range(latest_revision, 0, -1):
+        bundle_archive, installer_archive, *_ = artifact_paths(version, revision)
+        for path, label in ((bundle_archive, "部署 ZIP"), (installer_archive, "安装脚本")):
+            if not path.is_file() or not path.with_name(f"{path.name}.sha256").is_file():
+                continue
+            if latest_revision > 1:
+                label += f"（修订 {revision}）" if revision > 1 else "（初版）"
+            href = f"./deploy/{path.name}"
+            archive_links.append(f'- <a href="{href}" download>{label}</a> · <a href="{href}.sha256" download>SHA-256</a>')
+    if archive_links:
+        sections.extend(["::: details 固定版本下载", "", *archive_links, "", ":::", ""])
 
 (GENERATED / "releases.md").write_text("\n".join(sections), encoding="utf-8")
 (GENERATED / "image.md").write_text(f"```text\n{image}\n```\n", encoding="utf-8")

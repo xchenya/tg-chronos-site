@@ -37,7 +37,7 @@ sync-website:
 
 网站维护者可以在隔离的站点 checkout 运行 `python3 scripts/sync-release.py /path/to/public-release.json`，再构建双平台并验收。该脚本输出本次要保留的四个版本化文件路径。提交 `releases.json` 和这些文件（生成目录下的版本化文件需用 `git add -f`），将公共 `main` 推送后即触发发布。
 
-永久入口 `/install.sh` 每次运行都从所选站点读取当前安装器的 SHA-256 和版本化文件名。版本化安装器继续校验 ZIP 及固定镜像。曾发布的安装脚本、ZIP 和校验文件应随仓库保留，即使当前版本已经变化。
+永久入口 `/install.sh` 每次运行都从所选站点读取当前安装器的 SHA-256 和版本化文件名。版本化安装器继续校验 ZIP 及固定镜像。`/deploy/tg-chronos-deploy.zip` 与当前推荐版本的 ZIP 内容一致，`/deploy/tg-chronos-deploy-alpha.zip` 使用 Docker Hub 的 `alpha` 滚动标签。构建自动生成两个 ZIP 入口和各自的校验文件。已发布的版本化安装脚本、ZIP 和校验文件随仓库保留，并由发行记录列出。
 
 ## 双平台发布
 

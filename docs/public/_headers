@@ -4,3 +4,11 @@
   Cache-Control: no-cache
 /deploy/current-installer.sha256
   Cache-Control: no-cache
+/deploy/tg-chronos-deploy.zip
+  Cache-Control: no-cache
+/deploy/tg-chronos-deploy.zip.sha256
+  Cache-Control: no-cache
+/deploy/tg-chronos-deploy-alpha.zip
+  Cache-Control: no-cache
+/deploy/tg-chronos-deploy-alpha.zip.sha256
+  Cache-Control: no-cache
