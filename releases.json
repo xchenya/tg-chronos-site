@@ -1,7 +1,27 @@
 {
   "repository": "docker.io/xchenya/tg-chronos",
-  "current": "v0.9.5-alpha.15",
+  "current": "v0.9.5-alpha.16",
   "releases": [
+    {
+      "version": "v0.9.5-alpha.16",
+      "publishedAt": "2026-12-01T16:00:27Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.16",
+      "digest": "sha256:92c8cd488ddb8e5b96b65b7d2e23f88cd64653d86242d607361df64a130f3bd2",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "rollingTag": "alpha",
+      "changes": [
+        "短时限流结束后自动恢复会话同步，保留已加载列表及草稿。",
+        "新增按账号、方法及来源查看的 Telegram RPC 监控。",
+        "统一数据表格对齐，本地提供第三方许可原文。"
+      ],
+      "limitations": [
+        "Alpha 体验版。网页一键升级仍受已验证的版本配对限制，可按部署文档手动更新。"
+      ]
+    },
     {
       "version": "v0.9.5-alpha.15",
       "publishedAt": "2026-12-01T11:03:42Z",
