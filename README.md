@@ -18,12 +18,26 @@ npm run preview -- --host 127.0.0.1
 
 ## 同步新发行
 
-1. 确认正式发行记录和发布日期，从无登录凭据的环境验证 Docker Hub 标签、固定索引摘要和架构。
-2. 在 `releases.json` 首条添加版本、正式发布时间、渠道、镜像、架构、用户可读的变更和限制，再更新 `current`。仅在已验证镜像和部署包时更新首页推荐版本。
-3. 如有需要更新部署模板。运行构建并从本地预览下载生成的 ZIP，用同一文件进行隔离新装、健康和持久化验收。
-4. 审查公开文案和安装包，通过后提交到 `main`。Pages 构建完成后，以匿名访问复核页面、下载与哈希。
+主程序在完成 Docker Hub 发行和隔离验证后，调用公开仓库的可复用工作流。调用只传入无需脱敏即可公开的 JSON。使用专门的 GitHub App 安装令牌或 fine-grained PAT，限定到 `xchenya/tg-chronos-site`，权限只需仓库 **Contents: Read and write**。令牌由调用方通过 `WEBSITE_RELEASE_TOKEN` 传入。
 
-本仓库的工作流只读取公开站点仓库。公开内容不应包含真实账号、授权会话、私有运维信息或未发布版本。
+```yaml
+sync-website:
+  needs: publish-dockerhub
+  permissions: {}
+  uses: xchenya/tg-chronos-site/.github/workflows/sync-release.yml@main
+  with:
+    release: ${{ needs.publish-dockerhub.outputs.website_release_json }}
+  secrets:
+    WEBSITE_RELEASE_TOKEN: ${{ secrets.WEBSITE_RELEASE_TOKEN }}
+```
+
+`release` 是 `releases.json` 中的单条公开发行记录。必填字段为 `version`、`channel`、`tag`、`digest`、`publishedAt`（UTC）、`platforms`、`changes` 和 `limitations`。后两个字段使用单行纯文本数组。Alpha 的 `rollingTag` 为 `alpha`，Stable 为 `latest`，Beta 和 RC 省略此字段。首次启用滚动标签可重送清单中现有的版本和摘要；同步会保留原有版本说明及部署包。
+
+同步工作流匿名验证版本标签、固定摘要和适用的滚动标签是否返回同一个双架构索引，并预构建双平台。通过后提交更新后的发行清单、安装脚本、ZIP 和校验文件到公开仓库 `main`。GitHub Pages 和 Cloudflare Pages 均由该推送触发。已同步的发行重送时不会重复部署。Stable 发布后，后续 Alpha 只更新发行记录。若并发推送被拒绝，重新运行同步以使用最新的清单。
+
+网站维护者可以在隔离的站点 checkout 运行 `python3 scripts/sync-release.py /path/to/public-release.json`，再构建双平台并验收。该脚本输出本次要保留的四个版本化文件路径。提交 `releases.json` 和这些文件（生成目录下的版本化文件需用 `git add -f`），将公共 `main` 推送后即触发发布。
+
+永久入口 `/install.sh` 每次运行都从所选站点读取当前安装器的 SHA-256 和版本化文件名。版本化安装器继续校验 ZIP 及固定镜像。曾发布的安装脚本、ZIP 和校验文件应随仓库保留，即使当前版本已经变化。
 
 ## 双平台发布
 

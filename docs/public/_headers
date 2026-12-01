@@ -1,0 +1,6 @@
+/install.sh
+  Cache-Control: no-cache
+/install.sh.sha256
+  Cache-Control: no-cache
+/deploy/current-installer.sha256
+  Cache-Control: no-cache

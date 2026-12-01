@@ -5,7 +5,7 @@ import releases from '../../../releases.json'
 import ThemeSelect from './ThemeSelect.vue'
 import './style.css'
 
-const { version, channel } = releases.releases[0]
+const { version, channel } = releases.releases.find(release => release.version === releases.current)!
 const releaseLabel = channel === 'Alpha' ? 'Alpha 体验版' : channel
 
 export default {

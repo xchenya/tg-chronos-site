@@ -2,6 +2,10 @@
 title: Docker Compose
 ---
 
+<script setup>
+import deployment from '../.vitepress/generated/deployment.json'
+</script>
+
 # Docker Compose {#手动-docker-compose}
 
 ## 安装
@@ -35,7 +39,7 @@ docker compose exec -T chronos cat /config/webui-password
 
 | 配置 | 用途 |
 | --- | --- |
-| `image` | 应用版本。使用[发行记录](/releases)中的公开标签。 |
+| `image` | 默认使用 <code>{{ deployment.composeTag }}</code>。需要固定版本时，可使用[发行记录](/releases)中的版本标签或摘要。 |
 | `ports` | 默认只绑定宿主回环地址。更换端口时修改中间的 `8765`。 |
 | `volumes` | `config` 保存配置和密钥，`data` 保存数据库、Session 与备份，`logs` 保存日志。 |
 | `ENABLED` / `DRY_RUN` | 默认 `false` / `true`，停用自动化派发并启用试运行。 |
@@ -48,7 +52,7 @@ docker compose exec -T chronos cat /config/webui-password
 
 ## 更新
 
-先[备份命名卷](./backup#命名卷备份与恢复)，然后修改 `image` 为目标版本，再拉取并启动。
+先[备份命名卷](./backup#命名卷备份与恢复)，并查阅目标版本的[发行记录](/releases)。使用滚动标签时，保留 `image` 后执行拉取。使用版本标签或固定摘要时，先修改 `image`。
 
 ```sh
 docker compose pull

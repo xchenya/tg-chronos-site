@@ -4,3 +4,6 @@ docs/.vitepress/dist/
 docs/.vitepress/generated/
 docs/public/deploy/tg-chronos-*
 .DS_Store
+docs/public/install.sh
+docs/public/install.sh.sha256
+docs/public/deploy/current-installer.sha256

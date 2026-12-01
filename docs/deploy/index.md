@@ -5,17 +5,21 @@ import deployment from '../.vitepress/generated/deployment.json'
 
 # 部署指南
 
-需要 Linux AMD64 或 ARM64、Docker Engine 与支持 `up --wait` 的 Compose 插件。当前镜像为 <code>{{ deployment.tag }}</code>。新装默认停用自动化派发并开启试运行。
+需要 Linux AMD64 或 ARM64、Docker Engine 与支持 `up --wait` 的 Compose 插件。当前推荐版本为 <code>{{ deployment.tag }}</code>。新装默认停用自动化派发并开启试运行。
 
 ## 一键安装（推荐）
 
-在 Linux Docker 主机上下载、校验后运行。Debian / Ubuntu 所需工具为 curl、unzip、OpenSSL、iproute2 与 coreutils。
+在 Linux Docker 主机上下载、校验后运行。每次执行时，安装脚本读取官网当前发行信息，校验版本化安装器和 ZIP，并按固定镜像摘要安装。Debian / Ubuntu 所需工具为 curl、unzip、OpenSSL、iproute2 与 coreutils。
 
 <!--@include: ../.vitepress/generated/install.md-->
 
 默认安装到 `/opt/tg-chronos`，端口为 `8765`。可在脚本命令后加 `--dir /绝对路径 --port 其他端口`。请选择一个尚不存在的目录。同一宿主的多份实例须使用不同端口。以 root 登录时可省略命令中的 sudo。安装器会检查依赖、空间和端口，生成独立管理员密码，并在启动后检查健康状态。已有安装请走[升级流程](./upgrade)。
 
+::: details 版本化安装脚本
+
 <DeploymentDownload kind="installer" />
+
+:::
 
 [查看安装脚本源码](https://github.com/xchenya/tg-chronos-site/blob/main/tg-chronos-deploy/install.sh)
 
