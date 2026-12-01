@@ -25,6 +25,7 @@ as_root() {
 
 mkdir -p data/sessions data/database data/backups logs
 cp .env.example .env
+printf '\nCOMPOSE_PROJECT_NAME=chronos-%s\n' "$(openssl rand -hex 6)" >> .env
 cp config/config.env.example config/config.env
 openssl rand -hex 24 > config/webui-password
 as_root chown -R 10001:10001 config data logs

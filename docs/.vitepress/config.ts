@@ -133,7 +133,7 @@ export default defineConfig({
     outline: { label: '本页目录', level: [2, 3] },
     docFooter: { prev: '上一篇', next: '下一篇' },
     externalLinkIcon: true,
-    footer: { message: '准点 · 独立开发的自托管工具，与 Telegram 官方无隶属关系。' },
+    footer: { message: '准点 · 独立开发的自托管工具，与 Telegram 官方无隶属关系。 <a href="/tg-chronos-site/third-party-notices.txt">第三方许可</a>' },
     notFound: { title: '页面未找到', quote: '请从导航查找文档。', linkLabel: '返回首页', linkText: '返回首页' }
   }
 })

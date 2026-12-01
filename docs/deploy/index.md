@@ -30,12 +30,13 @@ Compose 以非 root 用户运行，容器根文件系统只读，移除 Linux ca
 | `.env` | `TG_CHRONOS_IMAGE` | 当前版本的 Docker Hub 固定索引摘要 |
 | `.env` | `TG_CHRONOS_UPDATE_SOURCE` | `dockerhub`，用于查询更新 |
 | `.env` | `TG_CHRONOS_PORT` | `8765`，仅在宿主机回环地址监听 |
+| `.env` | `COMPOSE_PROJECT_NAME` | 初始化自动生成，每份实例独立 |
 | `.env` | `TG_CHRONOS_PUBLIC_ORIGIN` | 使用公网域名时填写完整 HTTPS 来源 |
 | `.env` | `TG_CHRONOS_TRUSTED_PROXIES` | 可信反向代理的 IP 或最小必要网段 |
 | `config/config.env` | `ENABLED` | `false`，停用自动化派发 |
 | `config/config.env` | `DRY_RUN` | `true`，保留试运行 |
 
-改动 Compose 环境变量后用 `docker compose up -d --wait --wait-timeout 90` 应用。修改运行策略文件后，在确认工作台空闲时重启容器并核对生效值。
+同一宿主部署多份实例时，为每份实例设置不同的 `TG_CHRONOS_PORT`。改动 Compose 环境变量后用 `docker compose up -d --wait --wait-timeout 90` 应用。修改运行策略文件后，在确认工作台空闲时重启容器并核对生效值。
 
 ## 首次管理员登录
 

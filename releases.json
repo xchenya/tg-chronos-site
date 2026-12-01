@@ -1,7 +1,28 @@
 {
   "repository": "docker.io/xchenya/tg-chronos",
-  "current": "v0.9.5-alpha.13",
+  "current": "v0.9.5-alpha.14",
   "releases": [
+    {
+      "version": "v0.9.5-alpha.14",
+      "anchor": "alpha-14",
+      "publishedAt": "2026-12-01T08:29:54Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.14",
+      "digest": "sha256:30a184ec4f64fbebf5f268d247f14323359d8b737ada54ec42282a93578cc9d0",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "changes": [
+        "会话列表收起常驻加载与连接成功提示，继续保留错误和重新同步入口。",
+        "更新检查按实际版本自动选择发布渠道，默认使用 Docker Hub。",
+        "关于页可打开公开网站、发行记录和部署指南。"
+      ],
+      "limitations": [
+        "每位管理员独立部署。",
+        "当前仅提供手动升级和回退。"
+      ]
+    },
     {
       "version": "v0.9.5-alpha.13",
       "anchor": "alpha-13",
