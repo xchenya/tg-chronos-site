@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="准点 TG Chronos，自托管的 Telegram 个人账号工作台。">
+  <meta name="color-scheme" content="light dark">
+  <title>准点 · TG Chronos</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到内容</a>
+  <header class="site-header"><div class="wrap topbar">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true"></span><span>TG Chronos</span></a>
+    <nav aria-label="主导航"><a href="deploy/">部署</a><a href="releases.html">发行记录</a><a href="https://github.com/xchenya/tg-chronos-site/issues/new/choose">反馈</a></nav>
+  </div></header>
+  <main class="wrap" id="main">
+    <section class="hero">
+      <div>
+        <a class="version" href="releases.html"><span aria-hidden="true"></span>v0.9.5-alpha.13 体验版</a>
+        <h1>准点<span>。</span></h1>
+        <p class="lead">自托管的 Telegram<br class="wide-break">个人账号工作台</p>
+        <p class="intro">在一个界面切换账号、查看会话、管理定时任务和群组自动化。配置、Session 和记录保存在你管理的实例里。</p>
+        <div class="actions"><a class="button" href="deploy/">开始部署</a><a class="secondary" href="releases.html">发行记录</a></div>
+      </div>
+      <figure class="product">
+        <div class="mockup" aria-hidden="true">
+          <div class="demo-top"><span class="demo-brand"><span class="mark"></span>准点</span><span class="demo-nav">会话</span><span>定时任务</span><span>运行监控</span></div>
+          <div class="demo-main">
+            <div class="demo-sidebar">
+              <div class="demo-search">搜索会话</div>
+              <div class="demo-filters"><b>全部</b><span>群组</span><span>机器人</span></div>
+              <div class="demo-peer selected"><i>设</i><strong>设计小组<small>此处可以用试运行预览</small></strong></div>
+              <div class="demo-peer"><i>记</i><strong>提醒助手<small>下一个任务将在明早执行</small></strong></div>
+              <div class="demo-peer"><i>笔</i><strong>个人笔记<small>测试清单</small></strong></div>
+            </div>
+            <div class="demo-chat">
+              <div class="demo-chat-head"><strong>设计小组</strong><small>群组</small></div>
+              <div class="demo-messages">
+                <span class="demo-day">今天</span>
+                <div class="bubble">今晚先确认定时任务。<small>18:20</small></div>
+                <div class="bubble mine">已安排，先用试运行。<small>18:21</small></div>
+              </div>
+              <div class="demo-compose">输入消息</div>
+            </div>
+          </div>
+        </div>
+        <figcaption>会话工作台示意 · 合成数据</figcaption>
+      </figure>
+    </section>
+    <section class="features" aria-labelledby="features-title">
+      <h2 id="features-title">日常操作集中在一个工作台</h2>
+      <dl class="feature-grid">
+        <div><dt>多账号与实时会话</dt><dd>切换个人账号，查看群组、私聊和机器人会话。连接不稳时切回 HTTP 同步。</dd></div>
+        <div><dt>定时任务</dt><dd>按时区设置计划和毫秒偏移。先试运行，再查看实际触发和回执。</dd></div>
+        <div><dt>群监听与自动化</dt><dd>按群组和条件配置监听、触发和工作流，关闭浏览器后后台仍可运行。</dd></div>
+        <div><dt>记录与运行监控</dt><dd>核对执行日志、运行状态和通知。管理员可使用两步验证或通行密钥。</dd></div>
+      </dl>
+    </section>
+    <section class="ready">
+      <div><h2>在自己的实例里试用</h2><p>Docker Compose 支持 AMD64 和 ARM64。初始配置停用自动派发，每人使用独立实例。</p></div>
+      <a class="button" href="deploy/">查看安装步骤</a>
+    </section>
+  </main>
+  <footer><div class="wrap foot"><span>准点 · TG Chronos</span><span>独立项目，与 Telegram 官方无隶属关系。</span></div></footer>
+</body>
+</html>

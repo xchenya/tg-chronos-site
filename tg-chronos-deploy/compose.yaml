@@ -1,0 +1,45 @@
+services:
+  chronos:
+    image: ${TG_CHRONOS_IMAGE:?Set the fixed image in .env}
+    user: "10001:10001"
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 40s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    ports:
+      - "127.0.0.1:${TG_CHRONOS_PORT:-8765}:8765"
+    environment:
+      TG_CHRONOS_POLICY_FILE: /config/config.env
+      TG_CHRONOS_UPDATE_SOURCE: ${TG_CHRONOS_UPDATE_SOURCE:-dockerhub}
+      TG_CHRONOS_PUBLIC_ORIGIN: ${TG_CHRONOS_PUBLIC_ORIGIN:-}
+      TG_CHRONOS_TRUSTED_PROXIES: ${TG_CHRONOS_TRUSTED_PROXIES:-127.0.0.1,::1}
+      TG_CHRONOS_WEBHOOK_ENABLED: "false"
+    volumes:
+      - type: bind
+        source: ./config
+        target: /config
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./data/sessions
+        target: /data/sessions
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./data/database
+        target: /data/database
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./data/backups
+        target: /data/backups
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./logs
+        target: /logs
+        bind: {create_host_path: false}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

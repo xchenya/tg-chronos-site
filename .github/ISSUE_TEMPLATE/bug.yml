@@ -1,0 +1,31 @@
+name: 试用问题
+description: 报告可复现的问题
+body:
+  - type: markdown
+    attributes:
+      value: 此工单公开。请勿上传 Telegram Session、验证码、API Hash、密码、令牌、真实聊天、手机号、完整数据库或生产访问地址。
+  - type: input
+    id: version
+    attributes:
+      label: TG Chronos 版本与镜像来源
+      placeholder: v0.9.5-alpha.13 · Docker Hub
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境
+      placeholder: 系统、AMD64/ARM64、Docker Compose 版本、浏览器
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤与预期
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏日志（可选）
+      description: 仅填写相关时间和错误，提交前检查是否含密钥、真实聊天等隐私。
