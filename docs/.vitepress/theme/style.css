@@ -91,3 +91,27 @@
     display: block;
   }
 }
+
+.Layout footer.VPFooter.has-sidebar {
+  display: block;
+}
+
+.site-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+  margin-top: 8px;
+}
+
+@media (min-width: 960px) {
+  .Layout footer.VPFooter.has-sidebar {
+    margin-inline-start: var(--vp-sidebar-width);
+  }
+}
+
+@media (min-width: 1440px) {
+  .Layout footer.VPFooter.has-sidebar {
+    margin-inline-start: calc((100vw - var(--vp-layout-max-width)) / 2 + var(--vp-sidebar-width));
+  }
+}

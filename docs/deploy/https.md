@@ -51,6 +51,14 @@ location / {
 
 在宿主机用 `nginx -t` 验证后通过当前服务管理方式平滑重载。若前面还接入 CDN，按供应商说明配置 WebSocket，并在信任转发头前校验代理来源。
 
+## Cloudflare Access（可选） {#cloudflare-access}
+
+公网管理后台可在 WebUI 前启用 Cloudflare Access，按具体邮箱或身份设置允许名单，并要求多因素认证。邮箱一次性 PIN 只验证邮箱，独立第二因素可用 Cloudflare Access 的 Independent MFA。通过 Access 后仍须登录 TG Chronos 管理员账户，继续保留 WebUI 的 TOTP 或通行密钥。Telegram 账号授权独立管理。[自托管应用](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) · [邮箱一次性 PIN](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/) · [多因素认证](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/mfa-requirements/)
+
+保护管理域名下的全部路径，并限制对源站 IP 和其他反代入口的直接访问。按 Cloudflare 官方说明验证 Access JWT，或使用 Cloudflare Tunnel 的 Protect with Access。CDN 和 Docker 回环绑定本身无法阻止对公开源站 HTTPS 的直接访问。
+
+入站 Webhook、健康探测和 Prometheus 等非浏览器调用也可能被 Access 拦截。优先使用受保护的内部访问，或在调用方支持时采用最小范围的 Service Auth 和服务令牌。保留应用原有认证，避免给整个站点或 API 设置 `Bypass Everyone`。[服务令牌](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)
+
 ## 检查连接
 
 从独立网络通过 HTTPS 打开站点，检查证书和管理员登录。连接 Telegram 账号后打开会话看连接状态。浏览器的网络面板可以核对 WebSocket 握手是否为 `101 Switching Protocols`。如果连接失败，自动模式会走 HTTP，可先按[常见问题](/wiki/faq#websocket-连接失败)排查。[Nginx WebSocket 代理说明](https://nginx.org/en/docs/http/websocket.html)

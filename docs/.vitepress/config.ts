@@ -5,6 +5,12 @@ import targets from '../../site-targets.json'
 const cloudflare = process.env.CF_PAGES === '1'
 const hostname = targets[cloudflare ? 'cloudflare' : 'github']
 const base = new URL(hostname).pathname
+const pageExtension = cloudflare ? '' : '.html'
+const footerLinks = [
+  ['免责声明', 'disclaimer' + pageExtension],
+  ['使用条款', 'terms' + pageExtension],
+  ['隐私政策', 'privacy' + pageExtension]
+].map(([label, path]) => `<a href="${base}${path}">${label}</a>`).join('<span aria-hidden="true">·</span>')
 
 export default defineConfig({
   lang: 'zh-CN',
@@ -21,7 +27,7 @@ export default defineConfig({
   sitemap: { hostname },
   transformPageData(page) {
     if (page.relativePath === '404.md') return
-    const path = page.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, cloudflare ? '' : '.html')
+    const path = page.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, pageExtension)
     page.frontmatter.head ??= []
     page.frontmatter.head.push(['link', { rel: 'canonical', href: new URL(path, hostname).href }])
   },
@@ -149,7 +155,10 @@ export default defineConfig({
     outline: { label: '本页目录', level: [2, 3] },
     docFooter: { prev: '上一篇', next: '下一篇' },
     externalLinkIcon: true,
-    footer: { message: `准点 · 独立开发的自托管工具，与 Telegram 官方无隶属关系。 <a href="${base}third-party-notices.txt">第三方许可</a>` },
+    footer: {
+      message: `准点 · 独立开发的自托管工具，与 Telegram 官方无隶属关系。 <a href="${base}third-party-notices.txt">第三方许可</a>`,
+      copyright: `<span class="site-footer-links" role="navigation" aria-label="页脚链接">${footerLinks}</span>`
+    },
     notFound: { title: '页面未找到', quote: '请从导航查找文档。', linkLabel: '返回首页', linkText: '返回首页' }
   }
 })
