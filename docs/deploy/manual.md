@@ -10,7 +10,7 @@ import deployment from '../.vitepress/generated/deployment.json'
 
 ## 安装
 
-在空目录新建 `compose.yaml`，或在宝塔、1Panel、Portainer（Docker Standalone）的 Compose 项目中粘贴以下 YAML。每个实例使用独立的项目名和宿主端口。
+在空目录新建 `compose.yaml`，或在宝塔、1Panel、Portainer（Docker Standalone）的 Compose 项目中粘贴以下 YAML。每个实例使用独立的项目名和宿主端口。保留示例中的回环绑定，远程访问请按下方步骤选择 SSH 隧道或 HTTPS。
 
 <!--@include: ../.vitepress/generated/manual.md-->
 
@@ -36,6 +36,8 @@ docker compose exec -T chronos cat /config/webui-password
 
 使用面板时，可打开 `chronos` 容器终端并执行 `cat /config/webui-password`。登录后按[账号接入](/wiki/accounts)添加自己的 Telegram 账号。
 
+在另一台电脑登录时，尚未设置公开 HTTPS 来源的实例可走 [SSH 回环隧道](./https#ssh-tunnel)。已设置公开来源的实例使用对应的 HTTPS 地址。
+
 ## 参数说明
 
 | 配置 | 用途 |
@@ -49,7 +51,7 @@ docker compose exec -T chronos cat /config/webui-password
 
 ## 公网访问
 
-`127.0.0.1:8765:8765` 只绑定宿主回环地址。远程管理可用 SSH 隧道，域名访问建议使用 [HTTPS 反向代理](./https)。改为 `8765:8765` 会在外部网卡发布端口，只适合受控的局域网或 VPN。应用认证仍需符合公开来源与 HTTPS 配置。
+`127.0.0.1:8765:8765` 只绑定宿主回环地址。改为 `8765:8765` 会发布宿主端口，WebUI 仍按原有 Host 允许列表校验请求。以服务器 IP 裸 HTTP 访问时，未经允许的 Host 会收到 `400 Invalid host header`。有域名时，保留回环绑定，在 `services.chronos.environment` 设置匹配证书和浏览器地址的 `TG_CHRONOS_PUBLIC_ORIGIN`，再配置 [HTTPS 反向代理](./https#public-origin)。[排查 Invalid host header](./troubleshooting#invalid-host-header)
 
 ## 更新
 

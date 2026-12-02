@@ -6,20 +6,51 @@
 | --- | --- |
 | 回环（默认） | `127.0.0.1:8765:8765` 只接受宿主回环流量。异地访问可用 SSH 隧道。 |
 | HTTPS 反代（推荐） | 客户端连 HTTPS 站点，代理把请求转发给应用。应用端口继续绑定回环，或仅通过专用 Docker 网络提供给代理。 |
-| 直接发布端口 | 在手动 Compose 中将 `ports` 改为 `"8765:8765"`，或在 ZIP 的 `.env` 设置 `TG_CHRONOS_BIND=0.0.0.0`，会对外发布端口。也可绑定到指定 LAN 或 VPN 地址。仅在可信、隔离的网络中考虑此方式。 |
+| 直接发布端口 | 手动 Compose 的 `"8765:8765"` 和 ZIP 的 `TG_CHRONOS_BIND=0.0.0.0` 会对外发布端口。应用仍校验 Host。 |
 
-直接发布端口只改变网络可达性。Docker 发布端口可能绕过部分宿主防火墙规则，需在上游防火墙或 Docker 的过滤链中实际验证允许范围。[Docker 防火墙文档](https://docs.docker.com/engine/network/packet-filtering-firewalls/)
+Docker 发布端口可能绕过部分宿主防火墙规则，需在上游防火墙或 Docker 的过滤链中实际验证允许范围。[Docker 防火墙文档](https://docs.docker.com/engine/network/packet-filtering-firewalls/)
 
-TG Chronos 默认只接受本机 Host 和已配置 HTTPS Origin 的主机名。直接访问 LAN IP 的明文 HTTP 可能被拒绝；设置公开来源后，登录 Cookie 需要 HTTPS，通行密钥也与配置的 HTTPS 来源绑定。对外登录请使用 HTTPS 反代或保留回环并使用 SSH 隧道。
+Docker 发布端口只决定网络可达性。TG Chronos 接受本机 Host，以及 `TG_CHRONOS_PUBLIC_ORIGIN` 所配置的主机名。浏览器直接使用未允许的 IP 或域名时会收到 `400 Invalid host header`。设置公开 HTTPS 来源后，从匹配的 HTTPS 地址登录，确保安全 Cookie 与通行密钥正常工作。
 
-## 应用设置
+## 无域名时使用 SSH 隧道 {#ssh-tunnel}
 
-一键安装和 ZIP 用户在 `.env` 设置下面的变量。手动 Compose 用户将同名变量加到 `services.chronos.environment`。改完后用 `docker compose up -d --wait --wait-timeout 90` 应用。
+实例尚未配置公开 HTTPS 来源时，保留宿主回环绑定，在访问者自己的电脑执行以下命令。把 `user@server` 换成服务器的 SSH 用户与地址。
 
-```dotenv
+```sh
+ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 user@server
+```
+
+保持 SSH 连接，浏览器打开 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)。SSH 使用自定义端口时可加 `-p`。本机端口占用时，改 `-L` 中第一个 `8765` 及浏览器端口。已配置公开 HTTPS 来源的实例继续使用对应的 HTTPS 入口。
+
+<span id="应用设置"></span>
+
+## 有域名时配置公开 HTTPS 来源 {#public-origin}
+
+保留宿主回环绑定，并将 `TG_CHRONOS_PUBLIC_ORIGIN` 传入容器。填写浏览器实际使用的完整 HTTPS 来源，主机名须与证书一致。使用非默认 HTTPS 端口时也填写端口。来源只包含协议、主机名和端口。
+
+::: code-group
+
+```dotenv [一键安装和 ZIP 的 .env]
 TG_CHRONOS_PUBLIC_ORIGIN=https://chronos.example.com
 # 如有需要，填写应用容器实际看到的反代源 IP。
 # TG_CHRONOS_TRUSTED_PROXIES=127.0.0.1,::1
+```
+
+```yaml [手动 Compose]
+services:
+  chronos:
+    environment:
+      TG_CHRONOS_PUBLIC_ORIGIN: https://chronos.example.com
+      # 如有需要，添加应用容器实际看到的可信代理地址。
+      # TG_CHRONOS_TRUSTED_PROXIES: "127.0.0.1,::1"
+```
+
+:::
+
+手动 Compose 请合并到现有 `environment`，保留其他设置。已有实例先核对当前运行版本，在配置中使用该版本的[固定摘要](/releases)，保留原 Compose 项目与卷。在维护窗口重建容器。若本机缺少该摘要对应的镜像，先单独拉取这个固定摘要。
+
+```sh
+docker compose up -d --pull never --wait --wait-timeout 90 chronos
 ```
 
 部署在 Docker 桥接网络时，容器看到的源地址可能是宿主的桥接网关。核对实际代理地址，只信任你控制的代理 IP 或最小必要网段。示例适用于代理也在宿主机上的情况，外部转发头由代理覆盖。

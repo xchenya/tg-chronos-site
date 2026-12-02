@@ -16,6 +16,10 @@
 
 核对浏览器地址、证书和公开来源配置。首次登录使用实例生成的密码。若 TOTP 丢失，使用备存的一次性恢复码。
 
+## Invalid host header {#invalid-host-header}
+
+开放 Docker 端口后，WebUI 仍校验浏览器的 Host。尚未配置公开 HTTPS 来源时可用 SSH 隧道；有域名时可配置 HTTPS 反代。见[排查与验证步骤](/deploy/troubleshooting#invalid-host-header)。
+
 ## 更新检查与升级限制
 
 部署包使用 Docker Hub 查询更新。当前公开版采用[手动升级](/deploy/upgrade)。克隆或恢复旧数据前，先核对对应镜像版本和升级前快照。

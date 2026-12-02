@@ -48,6 +48,6 @@ curl -fsS http://127.0.0.1:8765/healthz
 
 ## 登录与接入 Telegram
 
-默认只在宿主机的 `127.0.0.1:8765` 监听。同机可直接打开 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)；远程服务器可先在自己的电脑运行 `ssh -N -L 8765:127.0.0.1:8765 user@server`。对外使用域名时，保持回环绑定并配置 [HTTPS 反向代理与 WebSocket](./https)。如需开放端口给受控网络，先看[端口绑定区别](./https#连接方式)。
+默认只在宿主机的 `127.0.0.1:8765` 监听。同机可直接打开 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)。远程实例未配置公开 HTTPS 来源时，使用 [SSH 回环隧道](./https#ssh-tunnel)。有域名时，保持回环绑定并配置 [HTTPS 反向代理与 WebSocket](./https#public-origin)。如果直接打开服务器 IP 收到 400，见 [Invalid host header](./troubleshooting#invalid-host-header)。
 
 初始用户名为 `admin`。一键安装和 ZIP 部署可在安装目录用 `sudo cat config/webui-password` 读取初始密码。命名卷安装按 [Docker Compose 登录步骤](./manual#管理员登录)读取。登录后到[账号接入](../wiki/accounts)申请并添加 Telegram API，随后扫码或通过手机号登录。
