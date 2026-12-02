@@ -1,7 +1,29 @@
 {
   "repository": "docker.io/xchenya/tg-chronos",
-  "current": "v0.9.5-alpha.18",
+  "current": "v0.9.5-alpha.19",
   "releases": [
+    {
+      "version": "v0.9.5-alpha.19",
+      "publishedAt": "2026-12-02T09:59:31Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.19",
+      "digest": "sha256:88737780d105bf0e1e67de2dd0a4128aa7cc9ee2123dd2f54ef69bae6aeea045",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "rollingTag": "alpha",
+      "changes": [
+        "群监听可以仅按关键词、仅按发件人数字 ID，或按两者组合匹配。",
+        "仅发件人规则支持无附言照片、视频、贴纸和文件，沿用记录、冷却及通知，无需下载媒体。",
+        "样本试算、规则列表和命中记录加入发件人匹配提示。"
+      ],
+      "limitations": [
+        "使用应用数据格式 5。alpha.15、alpha.16 和 alpha.18 使用固定镜像进行手动停机升级，回退须恢复与旧镜像匹配的完整快照。",
+        "仅发件人规则用于记录和通知。旧版不执行此类规则，恢复转化前的原规则需用停机快照。",
+        "网页一键升级兼容清单仍为空。当前版本为 Beta 功能冻结前最后一个计划内 Alpha 功能版本。"
+      ]
+    },
     {
       "version": "v0.9.5-alpha.18",
       "publishedAt": "2026-12-02T08:08:18Z",
