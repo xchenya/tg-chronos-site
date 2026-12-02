@@ -1,7 +1,27 @@
 {
   "repository": "docker.io/xchenya/tg-chronos",
-  "current": "v0.9.5-alpha.16",
+  "current": "v0.9.5-alpha.17",
   "releases": [
+    {
+      "version": "v0.9.5-alpha.17",
+      "publishedAt": "2026-12-02T00:26:58Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.17",
+      "digest": "sha256:e08e464bf7b9e0405b3755daad2160851f363625639ffc3fc68fa938521b3e4a",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "rollingTag": "alpha",
+      "changes": [
+        "每日机器人签到支持直接命令、最多两级菜单、JSON 样本试算与跨重启每日防重。",
+        "修复会话媒体授权跨 Telegram 连接残留，以及首块返回前断线占用下载名额的问题。"
+      ],
+      "limitations": [
+        "机器人回复没有可靠关联时会安全停止。不同机器人的兼容性需要按真实回执验证。",
+        "旧数据格式 1 到 2 须手动升级，先停机并校验完整快照。回退时恢复匹配旧版固定镜像的升级前完整快照。网页跨格式升级暂不可用。"
+      ]
+    },
     {
       "version": "v0.9.5-alpha.16",
       "publishedAt": "2026-12-01T16:00:27Z",
