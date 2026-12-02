@@ -1,7 +1,31 @@
 {
   "repository": "docker.io/xchenya/tg-chronos",
-  "current": "v0.9.5-alpha.17",
+  "current": "v0.9.5-alpha.18",
   "releases": [
+    {
+      "version": "v0.9.5-alpha.18",
+      "publishedAt": "2026-12-02T08:08:18Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.18",
+      "digest": "sha256:cd4566519f33ebcbefdb8f50d969d0ee0a61075e79f540a14ad636216ffa8def",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "rollingTag": "alpha",
+      "changes": [
+        "支持 Telegram 出站 SOCKS5 和 HTTP CONNECT 代理，可选用户名和密码。可从容器环境继承，也可在系统设置选择直连或自定义代理。",
+        "完善机器人每日签到的消息关联和人工确认。支持直接命令及最多两级菜单。",
+        "API 管理明确显示删除条件。解绑最后一个账号后可删除本地 API 凭据。",
+        "运行监控分别标记后台更新、空闲恢复和登录，更容易定位 Telegram 请求来源。"
+      ],
+      "limitations": [
+        "本版使用数据格式 4。升级前请停止旧版本并备份完整配置、数据库、密钥、Session 和业务数据。回退前需停机并恢复与旧镜像匹配的完整快照。",
+        "代理设置在维护窗口重启后生效，失败时不会自动回退直连。真实代理线路与 Windows/NAS 实机仍待验证。",
+        "机器人随机码必须显式启用并精确回传。无法可靠关联的菜单会停止，真实机器人兼容性仍待验证。",
+        "本版只支持按部署指南手动升级，网页自动升级暂未开放。"
+      ]
+    },
     {
       "version": "v0.9.5-alpha.17",
       "publishedAt": "2026-12-02T00:26:58Z",
