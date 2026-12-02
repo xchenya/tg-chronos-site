@@ -1,7 +1,29 @@
 {
   "repository": "docker.io/xchenya/tg-chronos",
-  "current": "v0.9.5-alpha.20",
+  "current": "v0.9.5-alpha.21",
   "releases": [
+    {
+      "version": "v0.9.5-alpha.21",
+      "publishedAt": "2026-12-02T15:24:34Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.21",
+      "digest": "sha256:381403a0c58151e9541182f9a61a4455e474aa11e44eb9722eabd185f9cd13e8",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "rollingTag": "alpha",
+      "changes": [
+        "从消息内打开 Telegram 会话、定位消息和已验证的论坛话题，邀请加入须二次确认。",
+        "会话按所选时区显示年月日与星期，保留历史和实时增量下的阅读位置。",
+        "抽奖支持第 1 至 1000 位、参与延迟和等待超时，默认仍立即参与。"
+      ],
+      "limitations": [
+        "使用非默认抽奖等待规则后会记录数据格式 7。alpha.20 停机直升、重启、完整快照回退和再次升级在 ARM64 隔离环境通过。",
+        "跨格式回退须恢复与旧版匹配的完整停机快照，网页升级兼容清单为空。",
+        "顺位只统计公告后同群、同话题、身份可验证的不同普通用户。真实 Telegram 群请结合实际消息验收。"
+      ]
+    },
     {
       "version": "v0.9.5-alpha.20",
       "publishedAt": "2026-12-02T12:36:11Z",
