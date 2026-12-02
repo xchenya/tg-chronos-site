@@ -1,7 +1,29 @@
 {
   "repository": "docker.io/xchenya/tg-chronos",
-  "current": "v0.9.5-alpha.19",
+  "current": "v0.9.5-alpha.20",
   "releases": [
+    {
+      "version": "v0.9.5-alpha.20",
+      "publishedAt": "2026-12-02T12:36:11Z",
+      "channel": "Alpha",
+      "tag": "0.9.5-alpha.20",
+      "digest": "sha256:3e6d433e4fae29dcfcc5b2e94e4e23fcd6a15a3d9c10670f1b3df1dcfcdb470e",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "rollingTag": "alpha",
+      "changes": [
+        "刷新、重启及离线时保留同账号的定时任务目标名称。",
+        "新增五字段 Cron、首位带秒的六字段语法、中文解析和五次触发预览。",
+        "定时任务支持顺序轮询、随机选择和随机不重复，试运行、真实发送分别保存进度。"
+      ],
+      "limitations": [
+        "使用数据格式 6。alpha.16 与 alpha.19 的手动停机直升、重启和完整快照回退在 ARM64 隔离环境通过。",
+        "跨格式回退须恢复与旧版本匹配的完整升级前快照。网页升级兼容清单为空。",
+        "执行间隔可能小于 60 秒时须确认账号风险。"
+      ]
+    },
     {
       "version": "v0.9.5-alpha.19",
       "publishedAt": "2026-12-02T09:59:31Z",
