@@ -14,6 +14,21 @@
 
 改动 `.env` 后，运行 `docker compose up -d --wait --wait-timeout 90` 使配置生效。修改运行策略文件后，在工作台空闲时重启容器并核对生效值。
 
+## Telegram 出站代理 {#telegram-proxy}
+
+Telegram 出站代理自 v0.9.5-alpha.18 起可用。
+
+没有部署预设且 WebUI 选择继承时，Telegram 默认直连。需要预设代理时，在 Compose 的 `services.chronos.environment` 将 `TG_CHRONOS_PROXY_URL` 或 `TG_CHRONOS_PROXY_URL_FILE` 传入容器，两者互斥。同时设置会使继承该预设的 Telegram 连接停止。在宿主 `.env` 中填写时，也要通过 Compose 将对应变量传入容器。
+
+| 设置 | 用法 |
+| --- | --- |
+| `TG_CHRONOS_PROXY_URL` | 代理地址，例如 `socks5://proxy.example.com:1080` 或 `http://proxy.example.com:3128`。后者使用 HTTP CONNECT。 |
+| `TG_CHRONOS_PROXY_URL_FILE` | 容器内的代理 URL 文件路径，例如 `/config/telegram-proxy-url`。文件仅供部署者和容器运行用户读取，供容器读取时使用只读挂载。 |
+
+代理地址须从容器可达。容器内的 `127.0.0.1` 指向容器自身；同一 Docker 网络的代理可用服务名，宿主代理使用容器实际可达的网关。用户名与密码须成对提供，其中的 URL 保留字符需百分号编码。含凭据的 URL 优先通过文件传入。拥有 Docker 检查权限的人员可读取容器环境。
+
+预设只用于 Telegram MTProto。WebUI 的 HTTPS 反代、Docker Hub、更新查询及通知出口分别配置。[工作台代理设置](/wiki/accounts#telegram-proxy)
+
 ## 固定镜像
 
 短标签便于阅读和安装。固定摘要指定具体的多架构镜像索引，适合新装复现、升级和回退。当前安装包使用：
