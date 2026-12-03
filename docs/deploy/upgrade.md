@@ -2,6 +2,20 @@
 
 部署包默认不启用自动更新。公开版的网页升级兼容清单尚未开放，「关于与更新」中的版本查询可用于了解是否有新版本。
 
+## Beta.2 手动升级 {#beta2-data-format}
+
+v0.9.5-beta.2 使用应用数据格式 7。使用正式固定镜像在隔离 ARM64 Compose 实例中验收了以下手动停机路径。三条升级路径均通过重启、完整停机快照回退及再次升级，并另行验证了全新安装。
+
+| 来源版本 | 应用数据格式 | 目标版本 |
+| --- | --- | --- |
+| alpha.20 | 6 | Beta.2（7） |
+| alpha.21 | 7 | Beta.2（7） |
+| Beta.1 | 7 | Beta.2（7） |
+
+停机快照应包含数据库和当时存在的 SQLite 辅助文件、全部 Session、密钥与部署配置。升级后核对签到任务、每日占位、Cron 进度、加密代理及未知结果。回退先停止候选并保留其后续写入，再恢复与旧固定镜像对应的完整快照。同为格式 7 的手动升级通过验收，网页升级需另行验证固定版本配对。
+
+[Beta.2 独立部署 ZIP](https://tg-chronos.pages.dev/deploy/tg-chronos-deploy-v0.9.5-beta.2.zip) · [SHA-256](https://tg-chronos.pages.dev/deploy/tg-chronos-deploy-v0.9.5-beta.2.zip.sha256) · [签到向导](../wiki/workflows#checkin-wizard)
+
 ## 已验收的 alpha.20、alpha.21 与 Beta.1 路径 {#beta1-data-format}
 
 以下是用正式固定镜像在 ARM64 隔离 Compose、合成账号及离线数据下验证的**手动停机**路径。每条都通过了直接升级、重启、完整停机快照回退及再次升级。
@@ -28,7 +42,7 @@
 | 渠道 | Docker Hub 滚动标签 | 用途 |
 | --- | --- | --- |
 | Alpha | `alpha` | 跟随最新 Alpha，官网当前默认推荐此渠道的固定版本。 |
-| Beta | `beta` | 功能冻结后的公开测试版。[Beta.1 独立部署 ZIP](https://tg-chronos.pages.dev/deploy/tg-chronos-deploy-v0.9.5-beta.1.zip) · [SHA-256](https://tg-chronos.pages.dev/deploy/tg-chronos-deploy-v0.9.5-beta.1.zip.sha256) |
+| Beta | `beta` | 功能冻结后的公开测试版。[Beta.2 独立部署 ZIP](https://tg-chronos.pages.dev/deploy/tg-chronos-deploy-v0.9.5-beta.2.zip) · [SHA-256](https://tg-chronos.pages.dev/deploy/tg-chronos-deploy-v0.9.5-beta.2.zip.sha256) |
 | RC | `rc` | 正式版候选。该渠道有公开发行时才使用。 |
 | Stable | `latest` | 正式稳定版。该渠道有公开发行时才使用。 |
 
