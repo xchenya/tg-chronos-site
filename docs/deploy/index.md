@@ -15,6 +15,8 @@ import deployment from '../.vitepress/generated/deployment.json'
 
 默认安装到 `/opt/tg-chronos`，端口为 `8765`。可在脚本命令后加 `--dir /绝对路径 --port 其他端口`。请选择一个尚不存在的目录。同一宿主的多份实例须使用不同端口。以 root 登录时可省略命令中的 sudo。安装器会检查依赖、空间和端口，生成独立管理员密码，并在启动后检查健康状态。已有安装请走[升级流程](./upgrade)。
 
+Beta.1 提供独立的[固定部署 ZIP](https://tg-chronos.pages.dev/deploy/tg-chronos-deploy-v0.9.5-beta.1.zip)和 [SHA-256 校验文件](https://tg-chronos.pages.dev/deploy/tg-chronos-deploy-v0.9.5-beta.1.zip.sha256)。已有实例切往 Beta 请先核对[已验收的升级路径](./upgrade#beta1-data-format)及[渠道切换方法](./upgrade#release-channels)。
+
 <DeploymentDownload kind="installer" />
 
 [查看永久安装脚本源码](https://github.com/xchenya/tg-chronos-site/blob/main/tg-chronos-deploy/install-current.sh)
