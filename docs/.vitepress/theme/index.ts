@@ -5,7 +5,10 @@ import releases from '../../../releases.json'
 import ThemeSelect from './ThemeSelect.vue'
 import './style.css'
 
-const { version, channel } = releases.releases.find(release => release.version === releases.current)!
+const latestRelease = [...releases.releases].sort(
+  (first, second) => Date.parse(second.publishedAt) - Date.parse(first.publishedAt)
+)[0]
+const { version, channel } = latestRelease
 const releaseLabel = channel === 'Alpha' ? 'Alpha 体验版' : channel
 
 export default {
