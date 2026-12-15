@@ -61,7 +61,9 @@ export default defineConfig({
           text: '快速入门',
           items: [
             { text: '项目简介与基本概念', link: '/wiki/' },
-            { text: '首次使用', link: '/wiki/first-use' }
+            { text: '首次使用', link: '/wiki/first-use' },
+            { text: '使用指南', link: '/wiki/user-guide' },
+            { text: 'Beta.3 使用中遇到问题', link: '/wiki/help' }
           ]
         },
         {
