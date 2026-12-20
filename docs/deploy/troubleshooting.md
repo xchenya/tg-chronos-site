@@ -6,7 +6,7 @@
 
 ## 容器无法读取配置
 
-用 `docker compose ps` 和 `docker compose logs --tail 100 chronos` 查看启动失败原因。手动 Compose 应挂载该项目原有的命名卷。使用 ZIP 或一键安装时，确认 `config/config.env` 及初始密码文件存在，`config/`、`data/`、`logs/` 归容器 UID/GID 10001 所需的宿主 UID/GID。普通 Linux Docker 使用 `10001:10001`。对于 rootless Docker 或用户命名空间映射，按该映射手动创建相同目录并授权，保留 `0700` 的目录和 `0600` 的凭据权限。
+用 `docker compose ps` 和 `docker compose logs --tail 100 chronos` 查看启动失败原因。确认项目目录中的 `config/`、`data/`、`data/runtime/` 和 `logs/` 已存在并归容器 UID/GID 10001 所需的宿主 UID/GID。普通 Linux Docker 使用 `10001:10001`。对于 rootless Docker 或用户命名空间映射，按该映射手动创建相同目录并授权，保留 `0700` 的目录和 `0600` 的凭据权限。
 
 ## 端口占用
 

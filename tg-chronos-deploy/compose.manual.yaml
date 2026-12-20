@@ -9,10 +9,24 @@ services:
       DRY_RUN: "true"
       TG_CHRONOS_UPDATE_SOURCE: dockerhub
       TG_CHRONOS_WEBHOOK_ENABLED: "false"
+      TG_CHRONOS_RUNTIME_DIR: /var/lib/tg-chronos/runtime
     volumes:
-      - config:/config
-      - data:/data
-      - logs:/logs
+      - type: bind
+        source: ./config
+        target: /config
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./data
+        target: /data
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./data/runtime
+        target: /var/lib/tg-chronos/runtime
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./logs
+        target: /logs
+        bind: {create_host_path: false}
     user: "10001:10001"
     init: true
     read_only: true
@@ -38,8 +52,3 @@ services:
             with password.open("x") as file:
                 file.write(secrets.token_hex(24) + "\n")
         os.execlp("python", "python", "-m", "tg_chronos.web", "--host", "0.0.0.0")
-
-volumes:
-  config:
-  data:
-  logs:

@@ -2,7 +2,7 @@
 
 ## 停机备份
 
-完整的部署快照用于实例迁移和版本回退。记录当前固定镜像摘要，在维护窗口暂停入口和自动化、等在途业务结束，再停止容器。命名卷部署请按[命名卷备份与恢复](#命名卷备份与恢复)操作。一键安装和 ZIP 部署归档以下宿主机配置和目录。
+完整的部署快照用于实例迁移和版本回退。记录当前固定镜像摘要，在维护窗口暂停入口和自动化、等在途业务结束，再停止容器。所有安装方式都归档项目目录中的绑定路径。
 
 ```sh
 docker compose stop
@@ -15,23 +15,21 @@ sudo tar -czpf "../tg-chronos-backup-$(date -u +%Y%m%dT%H%M%SZ).tar.gz" \
 
 在受保护的目录中创建归档，尽快转存至加密备份介质并核验完整性。该归档包含管理员认证资料、API 凭据相关密钥、Telegram Session 和数据库。独立保存一份经验证的回退快照及对应镜像摘要。
 
-## 命名卷备份与恢复 {#命名卷备份与恢复}
+## 项目目录备份与恢复 {#项目目录备份与恢复}
 
-在手动 Compose 项目目录中停止容器，并导出其三个命名卷。随备份另存当前 `compose.yaml` 与镜像摘要。
+在手动 Compose 项目目录中停止容器，直接归档 `config`、`data`、`logs` 和当前 `compose.yaml`。运行时更新状态位于 `data/runtime`，需要与其他目录一起保留。
 
 ```sh
 docker compose stop
 umask 077
-docker compose run --rm --no-deps -T chronos tar -czf - -C / \
-  config data/sessions data/database data/backups logs \
-  > "../tg-chronos-volumes-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+tar -czpf "../tg-chronos-backup-$(date -u +%Y%m%dT%H%M%SZ).tar.gz" \
+  .env compose.yaml config data logs
 ```
 
 恢复时使用同版本镜像、独立的新项目名和空闲端口。在首次启动应用前，将自己核验过的备份还原到新项目的空卷。
 
 ```sh
-docker compose run --rm --no-deps -T chronos \
-  tar -xzf - --no-same-owner --no-overwrite-dir -C / < /path/to/tg-chronos-volumes.tar.gz
+tar -xzpf /path/to/tg-chronos-backup.tar.gz --no-same-owner --no-overwrite-dir
 ```
 
 启动后核对健康、管理员登录和数据。迁移时需先让原实例停止使用同一份 Telegram Session。
