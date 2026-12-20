@@ -13,13 +13,13 @@
         "linux/arm64"
       ],
       "changes": [
-        "Fixed update guidance when compatibility metadata is absent.",
-        "Added confirmation and busy-state feedback for online updates.",
-        "Published the verified beta6 multi-architecture image and online-update payload."
+        "修复没有兼容来源清单时的更新指引。",
+        "在线更新增加确认提示和忙碌状态反馈。",
+        "发布经过验证的 beta6 多架构镜像和在线更新 payload。"
       ],
       "limitations": [
-        "Online updates require a compatible existing installation and the project-bound runtime directory.",
-        "Older installations may need one image update before the online payload path is available."
+        "在线更新要求当前安装已具备兼容条件，并使用项目绑定的运行目录。",
+        "旧安装可能需要先更新一次镜像，才能使用在线 payload 路径。"
       ]
     },
     {
