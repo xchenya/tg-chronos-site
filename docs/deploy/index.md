@@ -23,7 +23,7 @@ Beta.1 提供独立的[固定部署 ZIP](https://tg-chronos.pages.dev/deploy/tg-
 
 ## 手动 Docker Compose
 
-从 [Docker Compose](./manual) 复制 YAML，首次启动会生成管理员密码和持久化卷。
+从 [Docker Compose](./manual) 复制 YAML，先在项目目录运行初始化脚本创建绑定路径，再启动服务。
 
 ::: details 部署 ZIP（宿主机目录）
 
@@ -52,4 +52,4 @@ curl -fsS http://127.0.0.1:8765/healthz
 
 默认只在宿主机的 `127.0.0.1:8765` 监听。同机可直接打开 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)。远程实例未配置公开 HTTPS 来源时，使用 [SSH 回环隧道](./https#ssh-tunnel)。有域名时，保持回环绑定并配置 [HTTPS 反向代理与 WebSocket](./https#public-origin)。如果直接打开服务器 IP 收到 400，见 [Invalid host header](./troubleshooting#invalid-host-header)。
 
-初始用户名为 `admin`。一键安装和 ZIP 部署可在安装目录用 `sudo cat config/webui-password` 读取初始密码。命名卷安装按 [Docker Compose 登录步骤](./manual#管理员登录)读取。登录后到[账号接入](../wiki/accounts)申请并添加 Telegram API，随后扫码或通过手机号登录。
+初始用户名为 `admin`。一键安装、ZIP 部署和手动 Compose 都从项目目录的 `config/webui-password` 读取初始密码。登录后到[账号接入](../wiki/accounts)申请并添加 Telegram API，随后扫码或通过手机号登录。

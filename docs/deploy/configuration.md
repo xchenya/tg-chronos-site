@@ -1,6 +1,6 @@
 # 配置与镜像摘要
 
-[手动 Compose](./manual#参数说明)直接编辑 `compose.yaml`，使用 Docker 命名卷。一键安装与部署 ZIP 使用下面的 `.env` 与宿主机目录。
+[手动 Compose](./manual#参数说明)直接编辑 `compose.yaml`，使用项目目录下的绑定路径。一键安装与部署 ZIP 使用下面的 `.env` 与宿主机目录。
 
 | 文件 | 设置 | 默认值与用途 |
 | --- | --- | --- |
@@ -39,6 +39,6 @@ ZIP 的 SHA-256 校验的是下载文件，镜像 digest 校验的是 Docker Hub
 
 ## 目录与权限
 
-配置、数据库、Session、备份和日志持久化在命名卷或独立的宿主机目录。业务目录权限为 `0700`，凭据为 `0600`。容器以 UID/GID `10001:10001` 运行，根文件系统只读、移除 capabilities 并禁止提权。无需 Docker socket 或自动更新器。
+配置、数据库、Session、备份、在线更新运行时文件和日志都持久化在项目目录下的绑定路径。业务目录权限为 `0700`，凭据为 `0600`。容器以 UID/GID `10001:10001` 运行，根文件系统只读、移除 capabilities 并禁止提权。无需 Docker socket 或 Docker 宿主权限。
 
 一键安装需要普通 Linux Docker 的 UID 映射。使用 rootless Docker 或 user namespace 时，请[按映射设置权限](./troubleshooting#容器无法读取配置)后再手动启动。

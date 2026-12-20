@@ -14,6 +14,8 @@ services:
     environment:
       TG_CHRONOS_POLICY_FILE: /config/config.env
       TG_CHRONOS_UPDATE_SOURCE: ${TG_CHRONOS_UPDATE_SOURCE:-dockerhub}
+      TG_CHRONOS_ONLINE_UPDATE: ${TG_CHRONOS_ONLINE_UPDATE:-true}
+      TG_CHRONOS_RUNTIME_DIR: /var/lib/tg-chronos/runtime
       TG_CHRONOS_PUBLIC_ORIGIN: ${TG_CHRONOS_PUBLIC_ORIGIN:-}
       TG_CHRONOS_TRUSTED_PROXIES: ${TG_CHRONOS_TRUSTED_PROXIES:-127.0.0.1,::1}
       TG_CHRONOS_WEBHOOK_ENABLED: "false"
@@ -37,6 +39,10 @@ services:
       - type: bind
         source: ./logs
         target: /logs
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./data/runtime
+        target: /var/lib/tg-chronos/runtime
         bind: {create_host_path: false}
     logging:
       driver: json-file
