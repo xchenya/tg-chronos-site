@@ -3,6 +3,26 @@
   "current": "v0.9.5-alpha.21",
   "releases": [
     {
+      "version": "v0.9.5-beta.6",
+      "publishedAt": "2026-12-20T05:21:58Z",
+      "channel": "Beta",
+      "tag": "0.9.5-beta.6",
+      "digest": "sha256:43197c401ebee4829069e84c7052ec0d0fa47c66ebd36b900ae537a12f5eecd0",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "changes": [
+        "Fixed update guidance when compatibility metadata is absent.",
+        "Added confirmation and busy-state feedback for online updates.",
+        "Published the verified beta6 multi-architecture image and online-update payload."
+      ],
+      "limitations": [
+        "Online updates require a compatible existing installation and the project-bound runtime directory.",
+        "Older installations may need one image update before the online payload path is available."
+      ]
+    },
+    {
       "version": "v0.9.5-beta.4",
       "publishedAt": "2026-12-15T17:01:03Z",
       "channel": "Beta",
