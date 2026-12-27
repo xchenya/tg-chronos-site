@@ -1,5 +1,7 @@
 import hashlib
 import json
+import os
+import shutil
 import subprocess
 import sys
 from zipfile import ZipFile
@@ -164,3 +166,54 @@ with patch('urllib.request.urlopen', side_effect=AssertionError('unexpected netw
         self.prepare()
         self.assertFalse(alias.is_symlink())
         self.assertEqual(files, self.original_files())
+
+    def test_permanent_entrypoint_routes_and_verifies_before_handoff(self):
+        # Run only the public selector. Capture its handoff instead of executing
+        # any versioned installer. Both downloads come from the isolated copy.
+        tools = self.root / "bin"
+        tools.mkdir()
+
+        def stub(name, body):
+            path = tools / name
+            path.write_text("#!/bin/sh\nset -eu\n" + body + "\n")
+            path.chmod(0o700)
+
+        stub("curl", r'''
+while [ "$1" != "-o" ]; do shift; done
+printf '%s\n' "$3" >> "$TMPDIR/urls"
+cp "$DOWNLOADS/${3##*/}" "$2"
+''')
+        stub("sh", r'''printf '%s\n' "${1##*/}" "$2" "$3" > "$TMPDIR/handoff"''')
+        if not shutil.which("sha256sum"):
+            stub("sha256sum", 'exec shasum -a 256 "$@"')
+        env = dict(PATH=f"{tools}:{os.environ['PATH']}", TMPDIR=str(self.root), DOWNLOADS=str(self.downloads))
+        sites = json.loads((self.root / "site-targets.json").read_text())
+        pointer = self.downloads / "current-installer.sha256"
+        trace = self.root / "urls"
+        handoff = self.root / "handoff"
+
+        def select():
+            trace.unlink(missing_ok=True)
+            handoff.unlink(missing_ok=True)
+            return subprocess.run(["/bin/sh", "docs/public/install.sh"], cwd=self.root, env=env,
+                                  text=True, capture_output=True, timeout=10)
+
+        for source, site in sites.items():
+            with self.subTest(source=source):
+                self.prepare(cf=source == "cloudflare")
+                filename = pointer.read_text().split()[1]
+                result = select()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(trace.read_text().splitlines(),
+                                 [site + "deploy/" + name for name in (pointer.name, filename)])
+                self.assertEqual(handoff.read_text().splitlines(), [filename, "--source", source])
+                installer = self.downloads / filename
+                original = installer.read_bytes()
+                installer.write_bytes(original + b"\n")
+                self.assertNotEqual(select().returncode, 0)
+                self.assertFalse(handoff.exists())
+                installer.write_bytes(original)
+                pointer.write_text("malformed\n")
+                self.assertNotEqual(select().returncode, 0)
+                self.assertFalse(handoff.exists())
+                self.assertEqual(len(trace.read_text().splitlines()), 1)

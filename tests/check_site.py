@@ -5,6 +5,7 @@ import json
 import re
 import xml.etree.ElementTree as ET
 from collections import defaultdict
+from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
@@ -165,6 +166,7 @@ def check_downloads(dist, target):
     installer = aliases[0].read_text()
     assert f"source='{target}'" in installer and f"site='{base}'" in installer
     deploy = Page(dist / "deploy/index.html", urljoin(base, "deploy/"))
+    check_instructions(dist, base, suffix, deploy, release_page)
     install = deploy.sections["一键安装-推荐"]
     for filename in ("install.sh", "install.sh.sha256"):
         assert f"'{base}{filename}'" in install, (base, filename)
@@ -175,6 +177,38 @@ def check_downloads(dist, target):
         for file in (path, check):
             assert deploy.has_link(urljoin(base, file.relative_to(dist).as_posix())), file
     print(f"{target}: verified {len(fixed)} fixed files, {len(aliases)} aliases and the installer pointer")
+
+
+def check_instructions(dist, base, suffix, deploy, release_page):
+    releases = MANIFEST["releases"]
+    current = next(item for item in releases if item["version"] == MANIFEST["current"])
+    latest = max(releases, key=lambda item: datetime.fromisoformat(item["publishedAt"].replace("Z", "+00:00")))
+    roles = [(latest, "最新发布"), (current, "默认安装")] if latest != current else [(current, "最新发布 · 默认安装")]
+    for record, role in roles:
+        version = record["version"]
+        anchor = record.get("anchor", version.replace(".", "-"))
+        for page in (deploy, release_page):
+            assert role + version in page.sections[""], (page.url, role, version)
+            assert release_page.url + "#" + anchor in page.links[""], (page.url, anchor)
+        assert record["channel"] in release_page.sections[anchor]
+        assert role.replace("默认安装", "推荐 · 默认安装") in release_page.sections[anchor]
+
+    repository = MANIFEST["repository"].removeprefix("docker.io/")
+    tag = f"{repository}:{current['tag']}"
+    manual = f"{repository}:{current.get('rollingTag', current['tag'])}"
+    assert tag in deploy.sections[""] and manual in deploy.sections[""]
+    yaml = (ROOT / "tg-chronos-deploy/compose.manual.yaml").read_text()
+    yaml = yaml.replace("@IMAGE@", manual).replace("@VERSION@", current["version"]).rstrip()
+    for name in ("manual", "configuration", "backup", "upgrade"):
+        page = Page(dist / f"deploy/{name}.html", urljoin(base, "deploy/" + name + suffix))
+        if name == "manual":
+            assert yaml in page.sections["安装"], page.url
+        if name == "configuration":
+            assert f"{MANIFEST['repository']}@{current['digest']}" in page.sections["固定镜像"], page.url
+        # Code highlighted by the theme must still copy exactly as tested.
+        markdown = (ROOT / f"docs/deploy/{name}.md").read_text()
+        for snippet in re.findall(r"```(?:sh|yaml)\n(.*?)\n```", markdown, re.S):
+            assert any(snippet in text for text in page.sections.values()), (page.url, snippet[:50])
 
 
 def check_routes(dist, target):
