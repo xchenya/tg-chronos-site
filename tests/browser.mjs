@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 import manifest from '../releases.json' with { type: 'json' }
 import { preview } from './preview.mjs'
 
-const [target, dist = 'docs/.vitepress/dist'] = process.argv.slice(2)
+const [target, dist = 'docs/.vitepress/dist', engine = 'chromium'] = process.argv.slice(2)
+assert.ok(['chromium', 'webkit'].includes(engine))
 const server = await preview(target, dist)
 const suffix = target === 'github' ? '.html' : ''
 const current = manifest.releases.find(r => r.version === manifest.current)
 const latest = manifest.releases.toSorted((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))[0]
 const versions = [...new Set([latest, current])]
-const browser = await chromium.launch()
+const browser = await ({ chromium, webkit })[engine].launch()
+console.log(engine, browser.version())
 const errors = []
 
 function anchor(record) {
@@ -93,6 +95,45 @@ async function download(page, link) {
   await file.delete()
 }
 
+async function landing(page, id) {
+  // Use the first line of text, excluding the heading's padding above it.
+  // Hit-testing also catches a sticky nav bar covering an in-view heading.
+  await page.waitForFunction(id => {
+    const heading = document.getElementById(id)
+    if (!heading || !heading.firstChild) return false
+    const range = document.createRange()
+    range.selectNodeContents(heading.firstChild)
+    const rect = range.getClientRects()[0]
+    return rect && rect.top >= 0 && rect.bottom <= innerHeight &&
+      heading.contains(document.elementFromPoint(rect.left + 2, rect.top + rect.height / 2))
+  }, id)
+}
+
+async function upgradeLinks(width) {
+  const page = await browser.newPage({ viewport: { width, height: 800 } })
+  monitor(page)
+  try {
+    for (const [path, number] of [['wiki/updates', 6], ['wiki/user-guide', 6], ['wiki/user-guide', 4]]) {
+      const slug = number === 6 ? 'beta6-bootstrap' : 'beta4-adoption'
+      const version = 'v0.9.5-beta.' + number
+      const destination = anchor(manifest.releases.find(r => r.version === version))
+      await page.goto(server.url + path + suffix)
+      await page.locator('main a[href$="#' + slug + '"]').click()
+      await page.waitForURL(server.url + 'deploy/upgrade' + suffix + '#' + slug)
+      await landing(page, slug)
+      const heading = page.locator('main h2#' + slug)
+      assert.ok((await heading.innerText()).includes('Beta.' + number))
+      await heading.locator('xpath=following-sibling::p[1]').locator('a[href$="#' + destination + '"]').click()
+      await page.waitForURL(server.url + 'releases' + suffix + '#' + destination)
+      await landing(page, destination)
+      assert.ok((await page.locator('main h2#' + destination).innerText()).includes(version))
+    }
+    console.log(`${target} ${width}px: Wiki → upgrade → fixed Beta.6 and Beta.4 releases OK`)
+  } finally {
+    await page.close()
+  }
+}
+
 async function layout(width) {
   const page = await browser.newPage({ viewport: { width, height: width === 320 ? 640 : 900 }, colorScheme: 'light' })
   monitor(page)
@@ -103,6 +144,10 @@ async function layout(width) {
     assert.equal(await choices.count(), versions.length)
     const actions = page.locator('.VPHero .actions a')
     assert.deepEqual(await actions.allTextContents(), ['开始部署', '功能文档', '发行记录'])
+    for (const action of await actions.all()) {
+      const box = await action.boundingBox()
+      assert.ok(box.height >= 44 && box.y + box.height <= page.viewportSize().height, await action.innerText())
+    }
     for (const [index, record] of versions.entries()) {
       const choice = choices.nth(index)
       assert.ok((await choice.innerText()).includes(record.version))
@@ -116,6 +161,7 @@ async function layout(width) {
     await choices.last().click()
     await page.locator('main h2[id="' + anchor(current) + '"]').waitFor()
     await page.waitForFunction(id => location.hash === '#' + id, anchor(current))
+    await landing(page, anchor(current))
     await fits(page)
     const history = page.locator('main .archive-row a[download]')
     assert.ok(await history.count() > 0)
@@ -140,7 +186,8 @@ async function layout(width) {
       await page.mouse.move(0, 0)
       await page.mouse.up()
       await button.focus()
-      await page.keyboard.press('Tab')
+      // macOS WebKit uses Option+Tab to include links in keyboard navigation.
+      await page.keyboard.press(engine === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab')
       const focused = page.locator('.deployment-download a:focus-visible')
       assert.equal(await focused.count(), 1)
       assert.notEqual(await focused.evaluate(el => getComputedStyle(el).outlineStyle), 'none')
@@ -213,10 +260,7 @@ async function search(width, fallback = false) {
       }
       await input.waitFor({ state: 'hidden' })
       await page.waitForURL(expected.href)
-      await page.waitForFunction(id => {
-        const rect = document.getElementById(id)?.getBoundingClientRect()
-        return rect && rect.top >= 0 && rect.bottom <= innerHeight
-      }, hash)
+      await landing(page, hash)
     }
     console.log(`${target} ${width}px: all five searches and landing headings OK (fallback=${fallback})`)
   } finally {
@@ -226,6 +270,7 @@ async function search(width, fallback = false) {
 
 try {
   for (const width of [320, 390, 768, 1440]) await layout(width)
+  for (const width of [390, 1440]) await upgradeLinks(width)
   await search(1440)
   await search(390)
   await search(320, true)

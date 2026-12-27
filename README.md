@@ -38,6 +38,8 @@ git diff --exit-code -- releases.json release-archives.json docs/public/deploy/
 
 第二次构建会替换第一次的 `dist`。先完成 GitHub 产物检查，或复制后把目录作为检查脚本的第二个参数传入。普通 PR 通过 `check-site.yml` 执行只读检查，不需要发布凭据，也不部署站点。
 
+浏览器回归会实际点击 Wiki 到升级章节及固定发行的链接，并检查落地标题没有被导航栏遮住。也可用 `./node_modules/.bin/playwright install webkit` 安装 WebKit，再对保留的产物执行 `node tests/browser.mjs github path/to/dist webkit` 或相应的 `cloudflare` 命令。
+
 ## 加载与搜索性能
 
 使用 VitePress 的无内置字体主题和系统字体。站内跳转按需加载目标页面，避免在首次访问时预取整栏文档。Cloudflare 的长缓存只用于 `/assets/` 下带内容哈希的文件。永久下载入口、指针与配套校验文件仍须重新验证。
