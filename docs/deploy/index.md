@@ -20,7 +20,9 @@ import deployment from '../.vitepress/generated/deployment.json'
 
 <!--@include: ../.vitepress/generated/install.md-->
 
-默认安装到 `/opt/tg-chronos`，端口为 `8765`。可在脚本命令后加 `--dir /绝对路径 --port 其他端口`。请选择一个尚不存在的目录。同一宿主的多份实例须使用不同端口。以 root 登录时可省略命令中的 sudo。安装器会检查依赖、空间和端口，生成独立管理员密码，并在启动后检查健康状态。已有安装请走[升级流程](./upgrade)。
+默认安装到 `/opt/tg-chronos`，端口为 `8765`。如需自定义，请在上面 `sudo sh ./install.sh` **这一行**末尾添加 `--dir /绝对路径 --port 其他端口`。目录须尚不存在，端口须空闲。以 root 登录时可省略 sudo。加 `--source github` 或 `--source cloudflare` 可切换后续发行信息、版本化安装器和 ZIP 的来源，最初两次下载仍使用命令中的地址。
+
+安装器会检查依赖、空间和端口，生成独立管理员密码，并在启动后检查健康状态。Alpha.21 初版在初始化后、拉取镜像前检查同名项目，包括已停止的容器。若发生冲突，请保留新目录并核对原实例，勿在新目录直接启动。已有安装请走[升级流程](./upgrade)。
 
 <DeploymentDownload kind="installer" />
 
@@ -42,6 +44,10 @@ import deployment from '../.vitepress/generated/deployment.json'
 
 在普通 Linux Docker 主机上准备 unzip、OpenSSL、curl、coreutils 和 sudo。将 ZIP 与对应校验文件放在同一个受保护的新目录中。下面以推荐版为例，使用其他版本时将第一行换成实际文件名。仅在新解压的完整包内运行一次 `init.sh`，它依赖 `.env.example` 和 `config/config.env.example`。
 
+::: warning 旧包只能在全新目录初始化
+Alpha.21 和 Beta.6 初版会检查已有的 `.env`、`config/config.env`、`config/webui-password`、`data` 和 `logs`。但缺少 `compose.yaml` 时仍可能提示初始化完成，`config` 中混入的其他文件也会被递归更改属主。请勿合并旧配置、覆盖解压或在失败目录重试。滚动 ZIP 的额外模板和目录检查不会补到已发布的固定包中。
+:::
+
 ```sh
 bundle=tg-chronos-deploy.zip
 (
@@ -58,7 +64,7 @@ bundle=tg-chronos-deploy.zip
 
 初始化成功后，进入上一步输出的项目目录。检查 `.env` 中的 `COMPOSE_PROJECT_NAME` 和 `TG_CHRONOS_PORT`。Alpha.13 的历史包没有自动生成项目名，请先在 `.env` 中增加独立项目名，例如 `COMPOSE_PROJECT_NAME=chronos-alpha13`。每个实例须使用不同的项目名和空闲回环端口，修改端口后也要更新下方的健康检查命令。
 
-先在受保护终端查看 `docker compose config`，确认当前环境没有覆盖包内的镜像、端口和路径。运行 `docker compose ps -a`，如已有同名容器请停止操作并核对项目。仅在确认是新项目后执行以下命令。
+先在受保护终端查看 `docker compose config`，确认当前环境没有覆盖包内的镜像、端口和路径。ZIP 内的 `init.sh` 不检查 Docker 中的同名项目。运行 `docker compose ps -a`，如列出任何容器（包括已停止的），请停止操作并核对项目。仅在确认是新项目后执行以下命令。
 
 ```sh
 docker compose config -q &&

@@ -121,8 +121,11 @@ esac""")
                 self.assertEqual(original, tree(self.project))
                 self.assertFalse((self.root / "owners").exists())
 
-    def test_zip_init_stops_before_changes(self):
-        shutil.copytree(TEMPLATES, self.project, dirs_exist_ok=True)
+    def test_rolling_zip_init_stops_before_changes(self):
+        # Exercise the generated rolling download, including hidden template files.
+        with ZipFile(DOWNLOADS / "tg-chronos-deploy-alpha.zip") as archive:
+            archive.extractall(self.root / "rolling")
+        self.project = self.root / "rolling/tg-chronos-deploy"
         command = "sh init.sh"
         for name in (".env.example", "config/config.env.example", "compose.yaml"):
             path = self.project / name
@@ -145,6 +148,35 @@ esac""")
         before = tree(self.project)
         self.shell(command, success=False)
         self.assertEqual(before, tree(self.project))
+
+    def test_initial_fixed_zips_have_narrower_guards(self):
+        # These are the immutable initial revisions, even after a future alias switch.
+        self.stub("chown", 'printf "%s\\n" "$*" >> "$HOME/owners"')
+        for tag in ("alpha.21", "beta.6"):
+            with self.subTest(tag=tag):
+                with ZipFile(DOWNLOADS / f"tg-chronos-deploy-v0.9.5-{tag}.zip") as archive:
+                    archive.extractall(self.root / tag)
+                self.project = self.root / tag / "tg-chronos-deploy"
+                for name in (".env", "config/config.env", "config/webui-password", "data", "logs"):
+                    item = self.project / name
+                    if name in ("data", "logs"):
+                        item.mkdir()
+                    else:
+                        item.write_text("existing")
+                    before = tree(self.project)
+                    self.shell("sh init.sh", success=False)
+                    self.assertEqual(before, tree(self.project))
+                    if item.is_dir():
+                        item.rmdir()
+                    else:
+                        item.unlink()
+                # Missing Compose and a foreign config entry are not guarded here.
+                (self.project / "compose.yaml").unlink()
+                (self.project / "config/.existing").write_text("keep")
+                self.shell("sh init.sh")
+                owners = self.root / "owners"
+                self.assertEqual(owners.read_text().splitlines(), ["-R 10001:10001 config data logs"])
+                owners.unlink()
 
     def round_trip(self):
         before = tree(self.project)

@@ -170,6 +170,10 @@ def check_downloads(dist, target):
     install = deploy.sections["一键安装-推荐"]
     for filename in ("install.sh", "install.sh.sha256"):
         assert f"'{base}{filename}'" in install, (base, filename)
+    for option in ("--source github", "--source cloudflare", "同名项目"):
+        assert option in install, (base, option)
+    for text in ("Alpha.21", "Beta.6", "缺少 compose.yaml", "递归更改属主", "docker compose ps -a"):
+        assert text in deploy.sections["zip"], (base, text)
     for path in aliases:
         check = path.with_name(path.name + ".sha256")
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
