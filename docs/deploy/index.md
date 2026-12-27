@@ -1,8 +1,14 @@
+---
+pageClass: deployment-guide
+---
+
 <script setup>
 import DeploymentDownload from '../.vitepress/theme/DeploymentDownload.vue'
 import VersionLinks from '../.vitepress/theme/VersionLinks.vue'
 import deployment from '../.vitepress/generated/deployment.json'
 </script>
+
+<style src="./anchors.css"></style>
 
 # 部署指南
 

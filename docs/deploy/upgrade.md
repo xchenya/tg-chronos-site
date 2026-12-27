@@ -1,3 +1,9 @@
+---
+pageClass: deployment-guide
+---
+
+<style src="./anchors.css"></style>
+
 # 手动升级与回退
 
 在「关于与更新」可以查询新版本。普通使用者先看[使用指南](../wiki/user-guide#updates)。管理员请先核对来源版本、目标渠道、实际挂载和可恢复的快照。从 Alpha.21 出发可看[分段升级示例](#alpha21-staged)。

@@ -146,6 +146,24 @@ async function upgradeLinks(width) {
     await follow(main, 'alpha21-staged')
     console.log(`${target} ${width}px: Home → deploy/releases → Alpha.21 stages and legacy Beta.1 link OK`)
 
+    // Editing only the fragment in an open document bypasses VitePress's click handler.
+    for (const [path, from, to] of [
+      ['deploy/', 'zip', '手动-docker-compose'],
+      ['deploy/manual' + suffix, '安装', 'prepare'],
+      ['deploy/backup' + suffix, '项目目录备份与恢复', '恢复'],
+      ['deploy/upgrade' + suffix, 'beta2-data-format', 'beta6-runtime'],
+      ['releases' + suffix, 'v0-9-5-beta-6', 'v0-9-5-alpha-21']
+    ]) {
+      const url = server.url + path + '#'
+      // Let the router finish its initial scroll before changing only the hash.
+      await page.goto(url + from, { waitUntil: 'networkidle' })
+      await landing(page, from)
+      await page.goto(url + to)
+      await page.waitForURL(location => decodeURIComponent(location.hash) === '#' + to)
+      await landing(page, to)
+    }
+    console.log(`${target} ${width}px: native deployment and release fragments clear the navigation bar`)
+
     for (const [path, number] of [['wiki/updates', 6], ['wiki/user-guide', 6], ['wiki/user-guide', 4]]) {
       const slug = number === 6 ? 'beta6-bootstrap' : 'beta4-adoption'
       const version = 'v0.9.5-beta.' + number

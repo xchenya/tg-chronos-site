@@ -1,10 +1,13 @@
 ---
 title: Docker Compose
+pageClass: deployment-guide
 ---
 
 <script setup>
 import deployment from '../.vitepress/generated/deployment.json'
 </script>
+
+<style src="./anchors.css"></style>
 
 # 手动部署 Docker Compose {#手动-docker-compose}
 

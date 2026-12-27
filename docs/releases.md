@@ -1,6 +1,12 @@
+---
+pageClass: deployment-guide
+---
+
 <script setup>
 import VersionLinks from './.vitepress/theme/VersionLinks.vue'
 </script>
+
+<style src="./deploy/anchors.css"></style>
 
 # 发行记录
 
