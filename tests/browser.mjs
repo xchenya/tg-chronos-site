@@ -125,6 +125,27 @@ async function upgradeLinks(width) {
   const page = await browser.newPage({ viewport: { width, height: 800 } })
   monitor(page)
   try {
+    const guide = server.url + 'deploy/upgrade' + suffix + '#'
+    const follow = async (links, slug) => {
+      await links.locator('a[href$="#' + slug + '"]').click()
+      await page.waitForURL(guide + slug)
+      await landing(page, slug)
+    }
+    const main = page.locator('main')
+    await page.goto(server.url)
+    await page.getByRole('link', { name: '开始部署', exact: true }).click()
+    await follow(main, 'alpha21-staged')
+    for (const slug of ['beta2-data-format', 'beta3-data-format', 'beta4-adoption', 'beta6-runtime']) {
+      await follow(main.locator('table'), slug)
+    }
+    await page.goto(server.url + 'deploy/')
+    await main.getByText('旧版下载与渠道切换', { exact: true }).click()
+    await follow(main, 'beta1-data-format')
+    await page.goto(server.url)
+    await page.locator('.VPHero .actions a').filter({ hasText: '发行记录' }).click()
+    await follow(main, 'alpha21-staged')
+    console.log(`${target} ${width}px: Home → deploy/releases → Alpha.21 stages and legacy Beta.1 link OK`)
+
     for (const [path, number] of [['wiki/updates', 6], ['wiki/user-guide', 6], ['wiki/user-guide', 4]]) {
       const slug = number === 6 ? 'beta6-bootstrap' : 'beta4-adoption'
       const version = 'v0.9.5-beta.' + number

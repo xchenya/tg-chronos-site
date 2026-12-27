@@ -181,6 +181,8 @@ for release in manifest["releases"]:
 
     if version == "v0.9.5-beta.6":
         sections.extend(["[升级到 Beta.6 前检查挂载与兼容性](/deploy/upgrade#beta6-bootstrap)", ""])
+    elif version == "v0.9.5-alpha.21":
+        sections.extend(["[从 Alpha.21 分段升级与回退示例](/deploy/upgrade#alpha21-staged)", ""])
 
     if rows and not role:
         sections.extend(["::: details 固定版本下载", "", *rows, "", ":::", ""])

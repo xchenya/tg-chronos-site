@@ -96,6 +96,14 @@ def check_upgrade(dist, target):
 
     upgrade = page("deploy/upgrade")
     releases = page("releases")
+    staged = upgrade.url + "#alpha21-staged"
+    assert staged in releases.links["v0-9-5-alpha-21"]
+    assert staged in page("deploy/index").links[""]
+    steps = ("beta2-data-format", "beta3-data-format", "beta4-adoption", "beta6-runtime")
+    links = upgrade.links["alpha21-staged"]
+    assert all(upgrade.url + "#" + step in links for step in steps)
+    for text in ("7 → 7", "7 → 8", "8 → 8", "试恢复", "新增写入"):
+        assert text in upgrade.sections["alpha21-staged"], text
     bootstrap = upgrade.url + "#beta6-bootstrap"
     historical = upgrade.url + "#beta4-adoption"
     for name in ("wiki/updates", "wiki/user-guide", "deploy/index", "releases"):
@@ -116,7 +124,7 @@ def check_upgrade(dist, target):
     for text in ("v0.9.5-beta.6", "data/runtime", "/var/lib/tg-chronos/runtime", "应用载荷", "宿主更新器"):
         assert text in upgrade.sections["beta6-bootstrap"], text
 
-    for tag in ("alpha.21", "beta.1", "beta.4", "beta.6"):
+    for tag in ("alpha.21", "beta.1", "beta.2", "beta.3", "beta.4", "beta.6"):
         with ZipFile(dist / f"deploy/tg-chronos-deploy-v0.9.5-{tag}.zip") as archive:
             compose = archive.read("tg-chronos-deploy/compose.yaml").decode()
             assert ("source: ./data/runtime" in compose) == (tag == "beta.6"), tag
@@ -284,4 +292,4 @@ if __name__ == "__main__":
     check_routes(args.dist, args.target)
     check_downloads(args.dist, args.target)
     check_upgrade(args.dist, args.target)
-    print(f"{args.target}: verified Beta.6 and historical Beta.4 upgrade destinations")
+    print(f"{args.target}: verified Alpha.21 stages and Beta.6 and Beta.4 upgrade destinations")

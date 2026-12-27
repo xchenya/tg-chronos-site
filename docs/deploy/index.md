@@ -12,7 +12,7 @@ import deployment from '../.vitepress/generated/deployment.json'
 
 - [一键安装](#一键安装-推荐)和[推荐 ZIP](#zip)使用 <code>{{ deployment.tag }}</code> 对应的[固定镜像摘要](./configuration#固定镜像)。
 - [仅复制 YAML](./manual)使用 <code>{{ deployment.composeTag }}</code>。<span v-if="deployment.rollingTag">这是滚动标签，拉取时可能指向不同的镜像。</span><span v-else>这是版本标签，严格复现时请使用固定摘要。</span>启动前须准备绑定目录。
-- [指定版本或旧版](/releases)请到对应发行记录下载固定包和 SHA-256。已有实例按[升级与回退](./upgrade)操作，切换到 Beta.6 前先核对[运行目录](./upgrade#beta6-bootstrap)。
+- [指定版本或旧版](/releases)请到对应发行记录下载固定包和 SHA-256。从 Alpha.21 升级可参考[分段升级示例](./upgrade#alpha21-staged)。切换到 Beta.6 前先核对[运行目录](./upgrade#beta6-bootstrap)。
 
 ## 一键安装（推荐）
 
@@ -39,7 +39,7 @@ import deployment from '../.vitepress/generated/deployment.json'
 <DeploymentDownload kind="alpha" />
 
 ::: details 旧版下载与渠道切换
-指定版本时，从[发行记录](/releases)查找对应版本下的下载与校验文件，例如 [Beta.1 固定包](/releases#v0-9-5-beta-1)。先确认[已验收的升级路径](./upgrade#beta1-data-format)和[渠道切换方法](./upgrade#release-channels)。
+指定版本时，从[发行记录](/releases)查找对应版本下的下载与校验文件，例如 [Beta.1 固定包](/releases#v0-9-5-beta-1)。已有实例请按来源版本核对[升级与回退](./upgrade)，另见 [Beta.1 升级路径](./upgrade#beta1-data-format)和[渠道切换方法](./upgrade#release-channels)。
 :::
 
 在普通 Linux Docker 主机上准备 unzip、OpenSSL、curl、coreutils 和 sudo。将 ZIP 与对应校验文件放在同一个受保护的新目录中。下面以推荐版为例，使用其他版本时将第一行换成实际文件名。仅在新解压的完整包内运行一次 `init.sh`，它依赖 `.env.example` 和 `config/config.env.example`。
