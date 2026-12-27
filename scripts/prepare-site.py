@@ -118,6 +118,22 @@ choices = version_links()
     }, ensure_ascii=False) + "\n",
     encoding="utf-8",
 )
+
+
+def archive_rows(version):
+    revisions = archives[version]
+    for revision in range(len(revisions), 0, -1):
+        for kind, path in revisions[revision - 1].items():
+            label = "部署 ZIP" if kind == "zip" else "安装脚本"
+            if len(revisions) > 1:
+                label += f"（修订 {revision}）" if revision > 1 else "（初版）"
+            href = f"./deploy/{path.name}"
+            yield (
+                f'<div class="archive-row"><a href="{href}" download aria-label="{version} {label}">{label}</a>'
+                f'<a href="{href}.sha256" download aria-label="{version} {label} SHA-256">SHA-256</a></div>'
+            )
+
+
 sections = []
 for release in manifest["releases"]:
     version = release["version"]
@@ -134,9 +150,17 @@ for release in manifest["releases"]:
     sections.extend([
         f"## {version} {{#{release_anchor(release)}}}",
         "",
-        f"{date:%Y-%m-%d}（北京时间） · {channel} · "
-        + " / ".join(ARCHITECTURES[platform] for platform in platforms) + badge,
+        f'<p class="release-meta"><span>{date:%Y-%m-%d}（北京时间） · {channel}</span> '
+        f'<span>{" / ".join(ARCHITECTURES[platform] for platform in platforms)}</span>{badge}</p>',
         "",
+    ])
+    rows = list(archive_rows(version))
+    if role and rows:
+        sections.extend([
+            f'<div class="release-downloads" role="group" aria-label="{version} 固定版本下载">',
+            *rows, "</div>", "",
+        ])
+    sections.extend([
         *[f"- {item}" for item in release["changes"]],
         "",
         f"镜像标签 [`{dockerhub}:{tag}`](https://hub.docker.com/r/{dockerhub}/tags?name={tag})",
@@ -158,23 +182,8 @@ for release in manifest["releases"]:
     if version == "v0.9.5-beta.6":
         sections.extend(["[升级到 Beta.6 前检查挂载与兼容性](/deploy/upgrade#beta6-bootstrap)", ""])
 
-    archive_links = []
-    revisions = archives[version]
-    for revision in range(len(revisions), 0, -1):
-        for kind, path in revisions[revision - 1].items():
-            label = "部署 ZIP" if kind == "zip" else "安装脚本"
-            if len(revisions) > 1:
-                label += f"（修订 {revision}）" if revision > 1 else "（初版）"
-            href = f"./deploy/{path.name}"
-            archive_links.append(
-                f'<div class="archive-row"><a href="{href}" download aria-label="{version} {label}">{label}</a>'
-                f'<a href="{href}.sha256" download aria-label="{version} {label} SHA-256">SHA-256</a></div>'
-            )
-    if archive_links:
-        if role:
-            sections.extend(["**固定版本下载**", "", *archive_links, ""])
-        else:
-            sections.extend(["::: details 固定版本下载", "", *archive_links, "", ":::", ""])
+    if rows and not role:
+        sections.extend(["::: details 固定版本下载", "", *rows, "", ":::", ""])
 
 (GENERATED / "releases.md").write_text("\n".join(sections), encoding="utf-8")
 (GENERATED / "image.md").write_text(f"```text\n{image}\n```\n", encoding="utf-8")

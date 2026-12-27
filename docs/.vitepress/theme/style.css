@@ -110,6 +110,22 @@
   overflow-wrap: anywhere;
 }
 
+.vp-doc a[target="_blank"]:has(> code) {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.vp-doc .release-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+}
+
 .vp-doc .release-role {
   display: inline-block;
   padding: 0 9px;
@@ -133,6 +149,37 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+
+.vp-doc .release-downloads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 8px 12px;
+  margin: 16px 0 24px;
+}
+
+.vp-doc .release-downloads .archive-row {
+  padding: 4px 14px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.vp-doc .release-downloads a:first-child {
+  flex: 1;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.vp-doc .release-downloads a:first-child::before {
+  content: "↓";
+  margin-right: 8px;
+  font-size: 18px;
+}
+
+.vp-doc .release-downloads .archive-row:is(:hover, :focus-within) {
+  border-color: var(--vp-c-brand-1);
+  background: var(--vp-c-bg-soft);
 }
 
 .VPContent :is(a, summary, button):focus-visible,

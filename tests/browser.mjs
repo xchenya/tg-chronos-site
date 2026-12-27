@@ -109,6 +109,18 @@ async function landing(page, id) {
   }, id)
 }
 
+async function visibleDownloads(page, version) {
+  // The newest ZIP and installer should be reachable without another scroll.
+  await page.waitForFunction(version => {
+    const group = document.querySelector('.release-downloads[aria-label="' + version + ' 固定版本下载"]')
+    const files = group?.querySelectorAll('a[download]')
+    return files?.length && [...files].slice(0, 4).every(file => {
+      const rect = file.getBoundingClientRect()
+      return rect.height >= 44 && rect.top >= 0 && rect.bottom <= innerHeight
+    })
+  }, version)
+}
+
 async function upgradeLinks(width) {
   const page = await browser.newPage({ viewport: { width, height: 800 } })
   monitor(page)
@@ -127,6 +139,7 @@ async function upgradeLinks(width) {
       await page.waitForURL(server.url + 'releases' + suffix + '#' + destination)
       await landing(page, destination)
       assert.ok((await page.locator('main h2#' + destination).innerText()).includes(version))
+      if (versions.some(record => record.version === version)) await visibleDownloads(page, version)
     }
     console.log(`${target} ${width}px: Wiki → upgrade → fixed Beta.6 and Beta.4 releases OK`)
   } finally {
@@ -162,12 +175,13 @@ async function layout(width) {
     await page.locator('main h2[id="' + anchor(current) + '"]').waitFor()
     await page.waitForFunction(id => location.hash === '#' + id, anchor(current))
     await landing(page, anchor(current))
+    await visibleDownloads(page, current.version)
     await fits(page)
-    const history = page.locator('main .archive-row a[download]')
-    assert.ok(await history.count() > 0)
     await page.locator('main details summary').filter({ hasText: '固定镜像摘要' }).first().click()
+    const history = page.locator('main details').filter({ has: page.locator('.archive-row') }).first()
+    await history.locator('summary').click()
     await fits(page)
-    if (width === 1440) await download(page, history.first())
+    if (width === 1440) await download(page, history.locator('a[download]').first())
 
     await page.goto(server.url + 'deploy/')
     const buttons = page.locator('a.deployment-button')
