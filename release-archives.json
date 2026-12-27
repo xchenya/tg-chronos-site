@@ -1,0 +1,100 @@
+{
+  "v0.9.4-alpha.1": [],
+  "v0.9.5-alpha.4": [],
+  "v0.9.5-alpha.5": [],
+  "v0.9.5-alpha.6": [],
+  "v0.9.5-alpha.7": [],
+  "v0.9.5-alpha.10": [],
+  "v0.9.5-alpha.11": [],
+  "v0.9.5-alpha.12": [],
+  "v0.9.5-alpha.13": [
+    {
+      "zip": "a08dea8ccdd41da2012355c8b98a5fae4c8f79dfaf31b20ab1e00feeb92421da"
+    }
+  ],
+  "v0.9.5-alpha.14": [
+    {
+      "zip": "3f585cb74972e3af3eb064a66d8ec5a29302287296d50cf519e205f95a67fb2f"
+    },
+    {
+      "zip": "4e5ccca57e2a17c28651bd58cceb6b8bcc735ac68c7e4b3cfd75800f8a6145a3",
+      "installer": "5181e18f75b5d63d8f7babbfafabe67c33eb2e3e8c1b3a5533bf1a5c81ac0a13"
+    },
+    {
+      "zip": "4e5ccca57e2a17c28651bd58cceb6b8bcc735ac68c7e4b3cfd75800f8a6145a3",
+      "installer": "55ca1f085f19f2800271a2e2ad7f01dab3a0415d12adca235c8aa216f05da1e6"
+    }
+  ],
+  "v0.9.5-alpha.15": [
+    {
+      "zip": "40b5b54a279d0cf1e17e058f075e17dd813a5c1fa56839c8df1e209ebebaca68",
+      "installer": "c02a6e13dff161c744834387fe9420de2775eb859db5c10aff4f78f1ab369c06"
+    }
+  ],
+  "v0.9.5-alpha.16": [
+    {
+      "zip": "b18ab0e90bdb24b57aa183dcb8b21ed9efc8dd49e8c82964461b5b0d1566b883",
+      "installer": "785ab80f1979d704419c3407bedf261ee225bb8acf259d95c64cd28325fa1e58"
+    }
+  ],
+  "v0.9.5-alpha.17": [
+    {
+      "zip": "f0411704c830d7d2949423be4f7db30aac59ec0870743b1293457b6f46adf35f",
+      "installer": "a0849893142d5d66df613d3a97ff1e9b135aafc24546c2696be5da96c6e595a3"
+    }
+  ],
+  "v0.9.5-alpha.18": [
+    {
+      "zip": "cf65c15d3dc17968697bc437b09ab7f4b2dfd11be4cbfc26562b45f6c5f5ec7a",
+      "installer": "90d48c47d031197c2554e58ff7558fca44cb7ae43fe84e0c5830c84f293e25ce"
+    }
+  ],
+  "v0.9.5-alpha.19": [
+    {
+      "zip": "6643709e713455e783d263b7179543cfb8fcf69a73ca7807428817a8fdc84012",
+      "installer": "b6318844d4ff22a191afe94308d2feaa04413752002ceb0f50106a2e436aca98"
+    }
+  ],
+  "v0.9.5-alpha.20": [
+    {
+      "zip": "69671f4adcc3657f1952aef65cad85fde0799b001733d858e3b314b6f32b78e0",
+      "installer": "b38710b6f2ea5f80f37a16cfde35e0aeb01d1b12aedba570244869170befa3be"
+    }
+  ],
+  "v0.9.5-alpha.21": [
+    {
+      "zip": "bfc3d1b70da0fdaed5fb0ef5fe888425f33317ea5632abd9b00781294da0ea39",
+      "installer": "2009fb8ca20decd9bb088b07dff11b65c96200c4a566024c84e44ee067b6970d"
+    }
+  ],
+  "v0.9.5-beta.1": [
+    {
+      "zip": "17cca3a519286ba5df97493cbfab472a74397bd1e8b074d35760ce70af56c07d",
+      "installer": "731f509b65c2a4628b7c24d3ac1e31ed512080481d7abff1b55c8b9cca8872f7"
+    }
+  ],
+  "v0.9.5-beta.2": [
+    {
+      "zip": "59c89bd2b34b9fc995c88f7fdc4e1e00b44b1029ea03b62e8e3c0de37b571098",
+      "installer": "24a710d4b341b4d1ad794fefda66f66b6af3d550782484f2f933859a7353a0b9"
+    }
+  ],
+  "v0.9.5-beta.3": [
+    {
+      "zip": "678bba9c31cf9e9008fa9d114b9e6a3ddb440125d5ed2a720df8b4a1103babd5",
+      "installer": "424af99e537f2137be9985b5bc521227dfbd9e08bd4f3276c0f1b8af9e4f711d"
+    }
+  ],
+  "v0.9.5-beta.4": [
+    {
+      "zip": "e930d5b6e5fe4c26d09d2a8732ebc8cea8f1cee688b58f7758e11a3c24cceeae",
+      "installer": "49c85762e9cfb21439ed2cd1e0edb04639b591814da581dec1146473489ef3ac"
+    }
+  ],
+  "v0.9.5-beta.6": [
+    {
+      "zip": "a4a1b45506584ac369bb22b9246fcfa31ef3914d8aed5ba5ecf99d3d04729134",
+      "installer": "6a67ffa68d664478110ef673e48be053c9b9a22dc1a21b8e0fcbc440531a69d4"
+    }
+  ]
+}

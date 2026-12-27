@@ -1,0 +1,46 @@
+name: Check TG Chronos website
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Reject changes to published downloads
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git diff --exit-code --no-renames --diff-filter=DMT "$BASE_SHA" HEAD -- docs/public/deploy/
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install locked tools
+        run: |
+          test "$(node --version)" = "v$(cat .node-version)"
+          test "$(npm --version)" = "$(node -p 'require("./package.json").engines.npm')"
+          python3 -c 'import sys; assert sys.version_info >= (3, 9)'
+          docker compose version
+          npm ci
+          ./node_modules/.bin/playwright install --with-deps chromium --only-shell
+      - name: Check GitHub Pages and offline fixtures
+        run: |
+          npm run build
+          python3 -m unittest discover -s tests -v
+          python3 tests/check_site.py github
+          node tests/browser.mjs github
+      - name: Check Cloudflare Pages
+        run: |
+          CF_PAGES=1 npm run build
+          python3 tests/check_site.py cloudflare
+          node tests/browser.mjs cloudflare
+      - name: Confirm build inputs are unchanged
+        run: git diff --exit-code -- releases.json release-archives.json docs/public/deploy/

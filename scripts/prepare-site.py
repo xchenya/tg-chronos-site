@@ -1,21 +1,17 @@
 """Build the public release notes and reproducible installation ZIP."""
 
 import argparse
-import hashlib
 import json
 import os
 import re
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
-from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
-ROOT = Path(__file__).resolve().parents[1]
+from release_archives import (
+    DEPLOY, DOWNLOADS, PUBLIC, ROOT, TARGETS, all_files, bundle_bytes, checksum_path,
+    render, verified_archives, with_sites, write_download, write_generated,
+)
+
 GENERATED = ROOT / "docs/.vitepress/generated"
-PUBLIC = ROOT / "docs/public"
-DOWNLOADS = PUBLIC / "deploy"
-DEPLOY = ROOT / "tg-chronos-deploy"
-TARGETS = json.loads((ROOT / "site-targets.json").read_text(encoding="utf-8"))
-DEPLOY_FILES = (".env.example", "README.md", "compose.yaml", "config/config.env.example", "init.sh")
 CHANNELS = {"Alpha", "Beta", "RC", "Stable"}
 ROLLING_TAGS = {"Alpha": "alpha", "Stable": "latest"}
 ARCHITECTURES = {"linux/amd64": "Linux AMD64", "linux/arm64": "Linux ARM64"}
@@ -50,17 +46,22 @@ releases = {release["version"]: release for release in manifest["releases"]}
 current = releases[manifest["current"]]
 latest = max(releases.values(), key=lambda r: datetime.fromisoformat(r["publishedAt"].replace("Z", "+00:00")))
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--archive-version", choices=releases, help="Generate versioned files and print their names")
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument("--archive-version", choices=releases, help="Create a new archive or verify an existing revision")
+mode.add_argument("--verify-archives", action="store_true", help="Verify all fixed downloads without writing files")
 args = parser.parse_args()
 source = "cloudflare" if os.environ.get("CF_PAGES") == "1" else "github"
 site = TARGETS[source]
-DOWNLOADS.mkdir(parents=True, exist_ok=True)
+archives = verified_archives(manifest, args.archive_version)
+if args.verify_archives:
+    raise SystemExit(0)
+if args.archive_version:
+    revisions = archives[args.archive_version]
+    if revisions:
+        for path in all_files(revisions[-1]):
+            print(path.relative_to(ROOT).as_posix())
+    raise SystemExit(0)
 GENERATED.mkdir(parents=True, exist_ok=True)
-
-
-def render(filename, version, image):
-    text = (DEPLOY / filename).read_text(encoding="utf-8")
-    return text.replace("@IMAGE@", image).replace("@VERSION@", version)
 
 
 def release_anchor(record):
@@ -80,100 +81,22 @@ def version_links():
     ]
 
 
-def checksum_line(path):
-    checksum = hashlib.sha256(path.read_bytes()).hexdigest()
-    return f"{checksum}  {path.name}\n"
-
-
-def artifact_paths(version, revision):
-    if type(revision) is not int or revision < 1:
-        raise ValueError("Public bundle revision must be a positive integer")
-    artifact_version = version if revision == 1 else f"{version}-r{revision}"
-    bundle = DOWNLOADS / f"tg-chronos-deploy-{artifact_version}.zip"
-    installer = DOWNLOADS / f"tg-chronos-install-{artifact_version}.sh"
-    checksums = [path.with_name(f"{path.name}.sha256") for path in (bundle, installer)]
-    return [bundle, installer, *checksums]
-
-
-def write_bundle(bundle, version, image):
-    with ZipFile(bundle, "w", compression=ZIP_STORED) as archive:
-        for filename in DEPLOY_FILES:
-            info = ZipInfo(f"tg-chronos-deploy/{filename}")
-            info.create_system = 3
-            info.external_attr = (0o100755 if filename == "init.sh" else 0o100644) << 16
-            archive.writestr(info, render(filename, version, image).encode("utf-8"))
-
-
-def write_checksum(path):
-    path.with_name(f"{path.name}.sha256").write_text(checksum_line(path), encoding="ascii")
-
-
-def checked_artifacts(release):
-    version = release["version"]
-    archive_files = artifact_paths(version, release.get("bundleRevision", 1))
-    bundle, installer, *checksums = archive_files
-    image = f"{repository}@{release['digest']}"
-
-    if not any(path.exists() for path in archive_files):
-        write_bundle(bundle, version, image)
-        installer.write_text(
-            with_sites(render("install.sh", version, image))
-            .replace("@PLATFORMS@", " ".join(release["platforms"]))
-            .replace("@BUNDLE@", bundle.name)
-            .replace("@BUNDLE_SHA256@", checksum_line(bundle).split()[0]),
-            encoding="utf-8",
-        )
-        for path in (bundle, installer):
-            write_checksum(path)
-
-    if not all(path.is_file() for path in archive_files):
-        raise ValueError(f"Incomplete deployment archive for {release['version']}")
-    for path, checksum in zip((bundle, installer), checksums):
-        if checksum.read_text(encoding="ascii") != checksum_line(path):
-            raise ValueError(f"Invalid checksum for {path.name}")
-    with ZipFile(bundle) as archive:
-        config = archive.read("tg-chronos-deploy/.env.example").decode("utf-8")
-        if f"TG_CHRONOS_IMAGE={image}" not in config.splitlines():
-            raise ValueError(f"{bundle.name} uses a different image")
-    installer_text = installer.read_text(encoding="utf-8")
-    if not all(line in installer_text.splitlines() for line in (
-        f"image='{image}'",
-        f"bundle='{bundle.name}'",
-    )) or checksum_line(bundle).split()[0] not in installer_text:
-        raise ValueError(f"{installer.name} uses a different image or ZIP")
-
-    return archive_files
-
-
-def with_sites(text):
-    return text.replace("@GITHUB@", TARGETS["github"]).replace("@CLOUDFLARE@", TARGETS["cloudflare"])
-
-
-if args.archive_version:
-    print(*(path.relative_to(ROOT).as_posix() for path in checked_artifacts(releases[args.archive_version])), sep="\n")
-    raise SystemExit(0)
-
-bundle, _, _, installer_checksum = checked_artifacts(current)
-(DOWNLOADS / "current-installer.sha256").write_bytes(installer_checksum.read_bytes())
+default = archives[current["version"]][-1]
+write_generated(DOWNLOADS / "current-installer.sha256", checksum_path(default["installer"]).read_bytes())
 public_installer = PUBLIC / "install.sh"
-public_installer.write_text(
-    with_sites((DEPLOY / "install-current.sh").read_text(encoding="utf-8")).replace("@SOURCE@", source),
-    encoding="utf-8",
-)
-write_checksum(public_installer)
+installer = with_sites((DEPLOY / "install-current.sh").read_text(encoding="utf-8")).replace("@SOURCE@", source)
+write_download(public_installer, installer.encode("utf-8"))
 
 public_bundle = DOWNLOADS / "tg-chronos-deploy.zip"
-public_bundle.write_bytes(bundle.read_bytes())
-write_checksum(public_bundle)
+write_download(public_bundle, default["zip"].read_bytes())
 
 alpha_bundle = DOWNLOADS / "tg-chronos-deploy-alpha.zip"
 has_alpha = any(release.get("rollingTag") == "alpha" for release in releases.values())
 if has_alpha:
-    write_bundle(alpha_bundle, "Alpha 滚动版", f"{repository}:alpha")
-    write_checksum(alpha_bundle)
+    write_download(alpha_bundle, bundle_bytes("Alpha 滚动版", f"{repository}:alpha"))
 else:
     alpha_bundle.unlink(missing_ok=True)
-    alpha_bundle.with_name(f"{alpha_bundle.name}.sha256").unlink(missing_ok=True)
+    checksum_path(alpha_bundle).unlink(missing_ok=True)
 
 dockerhub = repository.removeprefix("docker.io/")
 image = f"{repository}@{current['digest']}"
@@ -236,13 +159,11 @@ for release in manifest["releases"]:
         sections.extend(["[升级到 Beta.6 前检查挂载与兼容性](/deploy/upgrade#beta6-bootstrap)", ""])
 
     archive_links = []
-    latest_revision = release.get("bundleRevision", 1)
-    for revision in range(latest_revision, 0, -1):
-        bundle_archive, installer_archive, *_ = artifact_paths(version, revision)
-        for path, label in ((bundle_archive, "部署 ZIP"), (installer_archive, "安装脚本")):
-            if not path.is_file() or not path.with_name(f"{path.name}.sha256").is_file():
-                continue
-            if latest_revision > 1:
+    revisions = archives[version]
+    for revision in range(len(revisions), 0, -1):
+        for kind, path in revisions[revision - 1].items():
+            label = "部署 ZIP" if kind == "zip" else "安装脚本"
+            if len(revisions) > 1:
                 label += f"（修订 {revision}）" if revision > 1 else "（初版）"
             href = f"./deploy/{path.name}"
             archive_links.append(

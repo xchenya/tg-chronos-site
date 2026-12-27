@@ -19,7 +19,7 @@ class SiteFixture(unittest.TestCase):
         self.root = Path(sandbox.name)
         for directory in ("scripts", "tg-chronos-deploy"):
             shutil.copytree(ROOT / directory, self.root / directory)
-        for name in ("releases.json", "site-targets.json"):
+        for name in ("releases.json", "release-archives.json", "site-targets.json"):
             shutil.copyfile(ROOT / name, self.root / name)
         self.downloads = self.root / "docs/public/deploy"
         self.downloads.mkdir(parents=True)

@@ -1,5 +1,6 @@
 """Check actual generated pages, including references resolved from nested routes."""
 import argparse
+import hashlib
 import json
 from collections import defaultdict
 from html.parser import HTMLParser
@@ -10,6 +11,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = json.loads((ROOT / "site-targets.json").read_text())
 MANIFEST = json.loads((ROOT / "releases.json").read_text())
+ARCHIVES = json.loads((ROOT / "release-archives.json").read_text())
 
 
 class Page(HTMLParser):
@@ -90,10 +92,62 @@ def check_upgrade(dist, target):
                 assert "target: /var/lib/tg-chronos/runtime" in compose
 
 
+def check_downloads(dist, target):
+    base = TARGETS[target]
+    suffix = ".html" if target == "github" else ""
+    release_page = Page(dist / "releases.html", urljoin(base, "releases" + suffix))
+    downloads = dist / "deploy"
+    fixed = set()
+    for release in MANIFEST["releases"]:
+        version = release["version"]
+        anchor = release.get("anchor", version.replace(".", "-"))
+        assert version in release_page.headings[anchor], anchor
+        assert release["digest"] in release_page.sections[anchor], version
+        expected = set()
+        for revision, hashes in enumerate(ARCHIVES[version], 1):
+            identity = version if revision == 1 else f"{version}-r{revision}"
+            for kind, digest in hashes.items():
+                name = f"tg-chronos-deploy-{identity}.zip" if kind == "zip" else f"tg-chronos-install-{identity}.sh"
+                payload = downloads / name
+                assert hashlib.sha256(payload.read_bytes()).hexdigest() == digest, name
+                assert (downloads / (name + ".sha256")).read_bytes() == f"{digest}  {name}\n".encode(), name
+                for filename in (name, name + ".sha256"):
+                    fixed.add(filename)
+                    expected.add(urljoin(base, "deploy/" + filename))
+        linked = {url for url in release_page.links[anchor] if "/deploy/tg-chronos-" in url}
+        assert linked == expected, (version, linked ^ expected)
+    assert fixed == {file.name for file in downloads.glob("tg-chronos-*-v*")}
+
+    current = MANIFEST["current"]
+    revision = len(ARCHIVES[current])
+    identity = current if revision == 1 else f"{current}-r{revision}"
+    pinned = downloads / f"tg-chronos-deploy-{identity}.zip"
+    assert (downloads / "tg-chronos-deploy.zip").read_bytes() == pinned.read_bytes()
+    pointer = downloads / f"tg-chronos-install-{identity}.sh.sha256"
+    assert (downloads / "current-installer.sha256").read_bytes() == pointer.read_bytes()
+    aliases = [dist / "install.sh", downloads / "tg-chronos-deploy.zip"]
+    if any(r.get("rollingTag") == "alpha" for r in MANIFEST["releases"]):
+        aliases.append(downloads / "tg-chronos-deploy-alpha.zip")
+        with ZipFile(aliases[-1]) as archive:
+            assert f'TG_CHRONOS_IMAGE={MANIFEST["repository"]}:alpha' in archive.read(
+                "tg-chronos-deploy/.env.example").decode().splitlines()
+    installer = aliases[0].read_text()
+    assert f"source='{target}'" in installer and f"site='{base}'" in installer
+    deploy = Page(dist / "deploy/index.html", urljoin(base, "deploy/"))
+    for path in aliases:
+        check = path.with_name(path.name + ".sha256")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert check.read_bytes() == f"{digest}  {path.name}\n".encode(), path
+        for file in (path, check):
+            assert deploy.has_link(urljoin(base, file.relative_to(dist).as_posix())), file
+    print(f"{target}: verified {len(fixed)} fixed files, {len(aliases)} aliases and the installer pointer")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=TARGETS)
     parser.add_argument("dist", nargs="?", type=Path, default=ROOT / "docs/.vitepress/dist")
     args = parser.parse_args()
+    check_downloads(args.dist, args.target)
     check_upgrade(args.dist, args.target)
     print(f"{args.target}: verified Beta.6 and historical Beta.4 upgrade destinations")

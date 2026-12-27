@@ -28,10 +28,13 @@ jobs:
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Install locked dependencies
         run: |
+          test "$(node --version)" = "v$(cat .node-version)"
           test "$(npm --version)" = "$(node -p 'require("./package.json").engines.npm')"
           npm ci
       - name: Build website and deployment bundle
-        run: npm run build
+        run: |
+          npm run build
+          python3 tests/check_site.py github
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: docs/.vitepress/dist
