@@ -4,7 +4,7 @@ title: 自托管的 Telegram 个人账号工作台
 hero:
   name: TG Chronos
   text: 自托管的 Telegram 个人账号工作台
-  tagline: 集实时会话、定时任务、群监听、自动化工作流和多账号管理于一体的轻量化 Telegram 工作台。
+  tagline: 管理多个账号的会话、任务和群监听。<br>自动化工作流可先试运行，再启用。
   image:
     src: /chronos.svg
     alt: 准点时钟标识
@@ -23,10 +23,10 @@ features:
     details: 设置单次或周期任务，查看计划时间、触发偏差与执行记录。
     link: /wiki/schedules
   - title: 实时会话
-    details: 浏览普通会话与机器人消息，使用 WebSocket 同步，连接异常时回退 HTTP。
+    details: 通过 WebSocket 同步会话与机器人消息，连接异常时回退到 HTTP。
     link: /wiki/conversations
   - title: 多账号管理
-    details: 在同一个工作台切换多个 Telegram 个人账号，各自使用独立的登录会话和规则。
+    details: 在多个 Telegram 个人账号间切换，每个账号保留独立的登录会话和规则。
     link: /wiki/accounts
   - title: 自动化工作流
     details: 用消息、时间或手动触发串联步骤，配置条件并先试运行。

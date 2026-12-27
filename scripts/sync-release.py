@@ -107,20 +107,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("release", type=Path)
     args = parser.parse_args()
-    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    original = MANIFEST.read_bytes()
+    manifest = json.loads(original)
     if manifest["repository"] != f"docker.io/{IMAGE}":
         raise ValueError("Unexpected image repository")
     release = json.loads(args.release.read_text(encoding="utf-8"))
     validate_release(release)
+    prepare = [sys.executable, str(ROOT / "scripts/prepare-site.py")]
+    # A replay must never repair missing history with today's templates.
+    subprocess.run([*prepare, "--verify-archives"], check=True)
     verify_image(release)
     prior = json.dumps(manifest, ensure_ascii=False)
     apply_release(manifest, release)
-    if json.dumps(manifest, ensure_ascii=False) != prior:
+    changed = json.dumps(manifest, ensure_ascii=False) != prior
+    if changed:
         MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    subprocess.run(
-        [sys.executable, str(ROOT / "scripts/prepare-site.py"), "--archive-version", release["version"]],
-        check=True,
-    )
+    try:
+        subprocess.run([*prepare, "--archive-version", release["version"]], check=True)
+    except subprocess.CalledProcessError:
+        if changed:
+            MANIFEST.write_bytes(original)
+        raise
 
 
 if __name__ == "__main__":

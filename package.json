@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "@vueuse/core": "12.8.2",
+    "playwright": "1.62.1",
     "vitepress": "1.6.4"
   },
   "overrides": {

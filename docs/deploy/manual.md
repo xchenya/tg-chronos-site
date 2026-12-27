@@ -1,30 +1,85 @@
 ---
 title: Docker Compose
+pageClass: deployment-guide
 ---
 
 <script setup>
 import deployment from '../.vitepress/generated/deployment.json'
 </script>
 
-# Docker Compose {#手动-docker-compose}
+<style src="./anchors.css"></style>
+
+# 手动部署 Docker Compose {#手动-docker-compose}
+
+本页只需要一个 `compose.yaml`。在 Linux AMD64 或 ARM64 的 Docker 主机上准备 Docker Engine、支持 `up --wait --wait-timeout` 的 Compose 插件和 curl。若下载了完整 ZIP，请改用[部署包初始化步骤](./#zip)，两种布局不能混用。
 
 ## 安装
 
-在空目录新建 `compose.yaml`，或在宝塔、1Panel、Portainer（Docker Standalone）的 Compose 项目中粘贴以下 YAML。每个实例使用独立的项目名和宿主端口。保留示例中的回环绑定，远程访问请按下方步骤选择 SSH 隧道或 HTTPS。
+在本机创建只有管理员能访问的新目录（`0700`），以独立的 Compose 项目名命名，例如 `chronos-home`。把下面的内容保存为其中唯一的文件 `compose.yaml`。确认没有同名项目，`127.0.0.1:8765` 未占用。多个实例须使用不同的目录、项目名和宿主端口。
+
+示例使用<span v-if="deployment.rollingTag">滚动标签</span><span v-else>版本标签</span> <code>{{ deployment.composeTag }}</code>。<span v-if="deployment.rollingTag">每次拉取时，实际镜像可能改变。</span>要复现指定版本，复制[发行记录](/releases)中的完整固定摘要替换 `image`。
 
 <!--@include: ../.vitepress/generated/manual.md-->
 
-## 启动
+## 准备绑定目录 {#prepare}
 
-在文件所在目录执行，面板用户可直接启动项目。
+四处绑定都禁止自动建目录。**只在全新的普通 Linux Docker 项目中执行一次**。进入 `compose.yaml` 所在的真实目录，以 root 或有本机 Docker 和 sudo 权限的用户运行。请使用上方模板的相对路径和本机 Unix socket，不要带入其他项目的 Compose 环境变量。脚本不创建密码，不需要 `init.sh` 或 `.env`。遇到已有文件、链接、其他数据或执行中断时，保留现场核对，切勿清空目录重试。
 
 ```sh
-docker compose pull
-docker compose up -d
-docker compose ps
+sh -eu <<'SH'
+umask 077
+[ "$PWD" = "$(pwd -P)" ] && [ -f compose.yaml ] && [ -s compose.yaml ] && [ ! -L compose.yaml ] ||
+  { echo '请进入仅含普通 compose.yaml 文件的新目录' >&2; exit 1; }
+for path in ./* ./.[!.]* ./..?*; do
+  [ "$path" = ./compose.yaml ] && continue
+  if [ -e "$path" ] || [ -L "$path" ]; then
+    echo "已有文件或数据，停止初始化：$path" >&2
+    exit 1
+  fi
+done
+[ -z "${COMPOSE_FILE:-}${COMPOSE_PROJECT_NAME:-}" ] ||
+  { echo '请先核对并移除其他项目的 Compose 环境变量' >&2; exit 1; }
+endpoint=${DOCKER_HOST:-}
+if [ -n "${DOCKER_CONTEXT:-}" ] || [ -z "$endpoint" ]; then
+  endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}')
+fi
+case "$endpoint" in
+  unix://*) ;;
+  *) echo '请在 Docker 宿主机使用本机 Unix socket' >&2; exit 1 ;;
+esac
+docker compose -f compose.yaml config -q
+security=$(docker info --format '{{json .SecurityOptions}}')
+case "$security" in
+  *rootless*|*userns*) echo '请按宿主 UID/GID 映射准备目录' >&2; exit 1 ;;
+esac
+existing=$(docker compose -f compose.yaml ps -aq)
+[ -z "$existing" ] || { echo '已有同名项目，请核对容器和目录' >&2; exit 1; }
+if [ "$(id -u)" -ne 0 ]; then sudo -v; fi
+mkdir config
+mkdir data
+mkdir data/runtime
+mkdir logs
+set -- chown 10001:10001 data/runtime config logs data
+if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi
+SH
 ```
 
-Compose 会使用项目目录下的绑定路径保存配置、业务数据、运行时文件和日志。TG Chronos 首次启动时自动生成独立的管理员密码。服务显示 `healthy` 后即可登录。
+rootless Docker 或启用了 user namespace 的主机，请管理员先[核对映射](./troubleshooting#容器无法读取配置)，按容器 `10001:10001` 对应的**宿主** UID/GID 创建上面四个 `0700` 目录，不要直接套用宿主 `10001`。
+
+**宝塔、1Panel 或 Portainer（Docker Standalone）** 用户先保存项目，不要立即启动。让宿主机管理员确认面板实际解析的项目目录、绑定源路径和映射，在 Docker 主机上完成相同的建目录与授权。面板另存了项目文件时不要对它的管理目录执行上面的脚本。无法确认相对路径时，逐个填写已准备好的绝对源路径。
+
+## 启动
+
+确认上一步全部成功后，在同一目录运行。面板用户可在面板中拉取并启动，再由管理员核对状态和健康端点。更换过端口时，以下命令也要使用实际端口。
+
+```sh
+docker compose pull &&
+docker compose up -d --wait --wait-timeout 90 &&
+docker compose ps &&
+curl --noproxy '*' -fsS --max-time 10 http://127.0.0.1:8765/healthz
+```
+
+确认 `chronos` 健康且请求成功。失败时保留目录，检查 `docker compose logs --tail 100 chronos` 和[绑定路径与权限](./troubleshooting#容器无法读取配置)。首次启动由容器在没有初始密码文件且没有管理员数据库时生成密码。
 
 ## 管理员登录
 
@@ -55,12 +110,4 @@ docker compose exec -T chronos cat /config/webui-password
 
 ## 更新
 
-先[备份项目目录](./backup#项目目录备份与恢复)，并查阅目标版本的[发行记录](/releases)。使用滚动标签时，保留 `image` 后执行拉取。使用版本标签或固定摘要时，先修改 `image`。
-
-```sh
-docker compose pull
-docker compose up -d
-docker compose ps
-```
-
-升级前检查发行记录中的兼容性。需要回退时，使用旧镜像和对应的数据快照。[升级与回退](./upgrade)
+不要重跑新装步骤。先核对版本兼容性和挂载，记录实际镜像摘要，完成[停机备份](./backup#项目目录备份与恢复)，再按[升级与回退](./upgrade)切换。滚动标签可能已改变，回退须使用旧固定镜像与对应的完整快照。

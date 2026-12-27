@@ -1,15 +1,15 @@
 # 配置与镜像摘要
 
-[手动 Compose](./manual#参数说明)直接编辑 `compose.yaml`，使用项目目录下的绑定路径。一键安装与部署 ZIP 使用下面的 `.env` 与宿主机目录。
+[仅复制 YAML](./manual#参数说明)时，直接编辑 `compose.yaml`，默认没有 `.env`。一键安装与部署 ZIP 使用下面的文件。请以解压得到的模板和实际挂载为准。
 
 | 文件 | 设置 | 默认值与用途 |
 | --- | --- | --- |
-| `.env` | `TG_CHRONOS_IMAGE` | 已验证的固定镜像摘要 |
+| `.env` | `TG_CHRONOS_IMAGE` | 推荐版和版本化 ZIP 用固定摘要，Alpha 滚动 ZIP 用 `:alpha` |
 | `.env` | `TG_CHRONOS_UPDATE_SOURCE` | `dockerhub`，用于查询更新 |
 | `.env` | `TG_CHRONOS_BIND` / `TG_CHRONOS_PORT` | `127.0.0.1` / `8765`，仅宿主回环可达 |
 | `.env` | `TG_CHRONOS_PUBLIC_ORIGIN` | 使用域名时填写匹配证书和浏览器地址的完整 HTTPS 来源 |
 | `.env` | `TG_CHRONOS_TRUSTED_PROXIES` | 应用实际看到的可信代理 IP 或最小必要网段 |
-| `.env` | `COMPOSE_PROJECT_NAME` | 初始化生成的独立 Compose 项目名 |
+| `.env` | `COMPOSE_PROJECT_NAME` | 初始化生成的独立项目名，Alpha.13 需[自行指定](./#zip) |
 | `config/config.env` | `ENABLED` / `DRY_RUN` | `false` / `true`，停用自动化派发并开启试运行 |
 
 改动 `.env` 后，运行 `docker compose up -d --wait --wait-timeout 90` 使配置生效。修改运行策略文件后，在工作台空闲时重启容器并核对生效值。
@@ -39,6 +39,8 @@ ZIP 的 SHA-256 校验的是下载文件，镜像 digest 校验的是 Docker Hub
 
 ## 目录与权限
 
-配置、数据库、Session、备份、在线更新运行时文件和日志都持久化在项目目录下的绑定路径。业务目录权限为 `0700`，凭据为 `0600`。容器以 UID/GID `10001:10001` 运行，根文件系统只读、移除 capabilities 并禁止提权。无需 Docker socket 或 Docker 宿主权限。
+手动模板绑定 `config`、整个 `data`、`data/runtime` 和 `logs`。ZIP 和一键安装分别绑定 `data/sessions`、`data/database`、`data/backups` 等子目录。Beta.6 固定包还把 `data/runtime` 绑定到 `/var/lib/tg-chronos/runtime`，早期固定包可能没有这个挂载。备份须以实际布局为准，保留整个 `data`。
+
+容器以 UID/GID `10001:10001` 运行，根文件系统只读、移除 capabilities 并禁止提权。它无需 Docker socket 或宿主机权限。绑定目录权限为 `0700`，凭据为 `0600`。在受保护的终端检查 `docker compose config` 解析的路径与镜像，输出可能含敏感配置，不要公开粘贴。
 
 一键安装需要普通 Linux Docker 的 UID 映射。使用 rootless Docker 或 user namespace 时，请[按映射设置权限](./troubleshooting#容器无法读取配置)后再手动启动。
