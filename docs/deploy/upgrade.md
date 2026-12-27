@@ -1,6 +1,48 @@
 # 手动升级与回退
 
-使用公开的 Compose 模板、部署 ZIP 或一键脚本安装后，可以在「关于与更新」查询新版本。这三种方式都不附带或安装网页安装所需的宿主更新工具。普通使用者先看[使用指南](../wiki/user-guide#updates)，维护人员按本页安排升级。
+在「关于与更新」可以查询新版本。普通使用者先看[使用指南](../wiki/user-guide#updates)。管理员请先核对来源版本、目标渠道、实际挂载和可恢复的快照。
+
+## 手动切换到 Beta.6 镜像 {#beta6-bootstrap}
+
+目标为 [v0.9.5-beta.6 的固定镜像与部署包](/releases#v0-9-5-beta-6)。这是供管理员评估的镜像过渡路径。公开发行记录没有给出所有旧版直升 Beta.6 的验收结果。来自 Beta.4 及更早版本，或正在使用 Beta.5 时，先在隔离副本验证这对版本能否启动、读取数据、重启和回退。未验证通过就保持原版。
+
+| 路径 | 使用条件 |
+| --- | --- |
+| 手动镜像升级 | 管理员在维护窗口停机，核实数据兼容和目录布局后切换固定摘要。适用于首次建立运行目录或没有可用在线配对的情况 |
+| 应用载荷更新 | 依赖持久化的运行目录、兼容来源清单和页面检查，不需要挂载 Docker socket。发布了载荷不代表当前实例可以安装 |
+| 宿主更新器 | 独立的镜像更新机制，需要管理员另行配置宿主工具和受支持的版本配对。官网三种新装方式均不附带此工具 |
+
+### 先核对运行目录 {#beta6-runtime}
+
+1. 对照 `docker compose config` 与[原容器的真实挂载](./backup#停机备份)，记录旧镜像摘要和应用版本。Alpha.21、Beta.1、Beta.4 的固定 ZIP 都没有独立的 `./data/runtime` 绑定，Beta.6 的固定 ZIP 有。仅绑定整个 `/data` 也不会自动把运行目录挂到另一个目标路径。
+2. 暂停入口与派发，排空在途操作。停止原实例并核验[完整快照](./backup#项目目录备份与恢复)，包括原有载荷、配置、密钥、Session、数据库及辅助文件。已有运行数据或其他挂载时，先核对来源与兼容性，避免新绑定遮住原数据。不要在旧目录解压覆盖、运行安装器或重新初始化。
+3. 只有确认原来没有运行数据、`data` 是实际项目中的普通目录且 `data/runtime` 缺失时，才在**已停机的副本**中创建。普通 Linux 可用以下命令。映射环境按[宿主映射](./troubleshooting#容器无法读取配置)授权。已有目录请核对并保留，遇到链接或路径不符先停止。
+
+```sh
+sudo sh -eu <<'SH'
+[ -d data ] && [ ! -L data ] || { echo '请核对原 data 目录' >&2; exit 1; }
+mkdir -m 700 data/runtime
+chown 10001:10001 data/runtime
+SH
+```
+
+4. 按 Beta.6 固定包对照修改现有 `services.chronos`，把下面两项分别合并到原有的 `environment` 和 `volumes`。保留原有映射、策略与端口，已有等价挂载不要重复添加。不要用此片段替换完整服务。
+
+```yaml
+environment:
+  TG_CHRONOS_RUNTIME_DIR: /var/lib/tg-chronos/runtime
+volumes:
+  - type: bind
+    source: ./data/runtime
+    target: /var/lib/tg-chronos/runtime
+    bind: {create_host_path: false}
+```
+
+### 切换与验收 {#beta6-checks}
+
+纯 YAML 修改 `image`，一键安装或 ZIP 修改 `.env` 的 `TG_CHRONOS_IMAGE`。复制 [Beta.6 发行记录](/releases#v0-9-5-beta-6)中的完整固定摘要。用 `docker compose config` 确认实际镜像与目标一致，检查运行目录可由容器用户写入，按[手动升级步骤](#升级)拉取、启动。隔离验收使用独立项目名、端口和数据副本，全程关闭真实派发和外部连接。
+
+核对 `/healthz`、登录、实际版本 **v0.9.5-beta.6**、运行目录挂载、重启后状态、账号及任务。在线更新仍以兼容清单和实际预检为准。演练通过后才安排原实例的维护窗口，重新停机备份并按已验证步骤切换。回退先停止候选并保留现场，有新增写入或无法确定时不要覆盖，详见[回退](#回退)。
 
 ## 从 Beta.3 手动升级到 Beta.4 {#beta4-adoption}
 
@@ -42,7 +84,7 @@ v0.9.5-beta.2 使用应用数据格式 7。使用正式固定镜像在隔离 ARM
 
 停机快照应包含数据库和当时存在的 SQLite 辅助文件、全部 Session、密钥与部署配置。升级后核对签到任务、每日占位、Cron 进度、加密代理及未知结果。回退先停止候选并保留其后续写入，再恢复与旧固定镜像对应的完整快照。同为格式 7 的手动升级通过验收，网页升级需另行验证固定版本配对。
 
-[Beta.2 独立部署 ZIP](https://tg-chronos.pages.dev/deploy/tg-chronos-deploy-v0.9.5-beta.2.zip) · [SHA-256](https://tg-chronos.pages.dev/deploy/tg-chronos-deploy-v0.9.5-beta.2.zip.sha256) · [签到向导](../wiki/workflows#checkin-wizard)
+[Beta.2 固定部署 ZIP 与 SHA-256](/releases#v0-9-5-beta-2) · [签到向导](../wiki/workflows#checkin-wizard)
 
 ## 已验收的 alpha.20、alpha.21 与 Beta.1 路径 {#beta1-data-format}
 
@@ -67,11 +109,11 @@ v0.9.5-beta.2 使用应用数据格式 7。使用正式固定镜像在隔离 ARM
 
 ## Alpha、Beta、RC 与 Stable {#release-channels}
 
-| 渠道 | Docker Hub 滚动标签 | 用途 |
+| 渠道 | 官网清单的滚动标签 | 用途 |
 | --- | --- | --- |
-| Alpha | `alpha` | 跟随最新 Alpha，官网当前默认推荐此渠道的固定版本。 |
-| Beta | `beta` | 功能冻结后的公开测试版。[Beta.3 固定镜像与部署下载](/releases#v0-9-5-beta-3) |
-| RC | `rc` | 正式版候选。该渠道有公开发行时才使用。 |
+| Alpha | `alpha` | 跟随该标签当前指向的 Alpha 镜像。 |
+| Beta | 不提供 | 公开测试版。请按[发行记录](/releases)选固定版本。 |
+| RC | 不提供 | 正式版候选。该渠道有公开发行时才使用。 |
 | Stable | `latest` | 正式稳定版。该渠道有公开发行时才使用。 |
 
 `alpha` 滚动标签**不会自动升级到 Beta**。只有主动拉取同一标签时，才会得到该标签当前指向的同渠道镜像，拉取也不会替换正在运行的容器。部署包默认停用自动更新。
@@ -111,12 +153,13 @@ v0.9.5-alpha.19 使用应用数据格式 5。alpha.15、alpha.16（格式 1）�
 
 1. 对照[发行记录](/releases)选择部署架构支持的新版本，核对已知限制与直接升级路径。先在隔离副本验证数据读取和回退。
 2. 安排维护窗口，暂停反向代理入口，检查任务、工作流和通知队列。确认在途操作已结束，关闭真实派发，按[备份与恢复](./backup)制作并验证旧版本快照。维护期间保留停机状态，直至候选镜像准备好。
-3. 保留当前配置副本。手动 Compose 修改 `compose.yaml` 中的 `image`。一键安装和 ZIP 修改 `.env` 中的 `TG_CHRONOS_IMAGE`。使用发行记录中的固定摘要，并保留原项目名和数据挂载。
+3. 保留当前配置副本。手动 Compose 修改 `compose.yaml` 中的 `image`。一键安装和 ZIP 修改 `.env` 中的 `TG_CHRONOS_IMAGE`。使用发行记录中的固定摘要，核对目标模板新增的挂载（例如 [Beta.6 运行目录](#beta6-runtime)）。原地切换保留原项目名，隔离演练使用独立项目和副本。健康检查使用实际宿主端口。
 
 ```sh
-docker compose pull
-docker compose up -d --wait --wait-timeout 90
-curl -fsS http://127.0.0.1:8765/healthz
+docker compose config -q &&
+docker compose pull &&
+docker compose up -d --wait --wait-timeout 90 &&
+curl --noproxy '*' -fsS --max-time 10 http://127.0.0.1:8765/healthz
 ```
 
 4. 从「关于与更新」核对版本，验证管理员登录、设置、任务归属与反向代理。确认账号恢复、队列和运行策略符合预期后再开放入口。超时且结果未知的动作，核对实际状态后再决定是否重试。

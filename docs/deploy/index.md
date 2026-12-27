@@ -9,6 +9,8 @@ import deployment from '../.vitepress/generated/deployment.json'
 
 新装任选一种方式。[一键安装](#一键安装-推荐)自动准备并启动，[部署 ZIP](#zip)解压后运行包内初始化脚本，[仅复制 YAML](#手动-docker-compose)须先在宿主机准备绑定目录。已有实例请按[升级与回退](./upgrade)操作。
 
+计划切换到 Beta.6 时，先核对[镜像过渡与运行目录](./upgrade#beta6-bootstrap)。
+
 ## 一键安装（推荐）
 
 适用于本机普通 Linux Docker。每次执行时，安装脚本读取官网当前发行信息，校验版本化安装器和 ZIP，并按固定镜像摘要安装。Debian / Ubuntu 所需工具为 curl、unzip、OpenSSL、iproute2 与 coreutils。rootless 或启用用户命名空间映射的主机请用[手动方式](./manual#prepare)。
