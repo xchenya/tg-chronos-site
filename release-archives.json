@@ -65,6 +65,10 @@
     {
       "zip": "bfc3d1b70da0fdaed5fb0ef5fe888425f33317ea5632abd9b00781294da0ea39",
       "installer": "2009fb8ca20decd9bb088b07dff11b65c96200c4a566024c84e44ee067b6970d"
+    },
+    {
+      "zip": "e55ca540c0c96f71edbecad88791e252a1eaa51c915d981a6af7d9a81975e8dd",
+      "installer": "05e505ac0b5a88254579b3d6a6f0b3a4e5a06a031684af8cb42e4cb665e93533"
     }
   ],
   "v0.9.5-beta.1": [
