@@ -209,6 +209,14 @@ esac""")
         self.assertEqual(service["ports"][0]["host_ip"], "127.0.0.1")
         self.assertEqual(service["environment"]["ENABLED"], "false")
         self.assertEqual(service["environment"]["DRY_RUN"], "true")
-        self.assertEqual({Path(v["source"]).relative_to(self.project.resolve()).as_posix()
-                          for v in service["volumes"]}, {"config", "data", "data/runtime", "logs"})
-        self.assertTrue(all(not v["bind"]["create_host_path"] for v in service["volumes"]))
+        mounts = {"config": "/config", "data": "/data", "logs": "/logs",
+                  "data/runtime": "/var/lib/tg-chronos/runtime"}
+        self.assertEqual(len(service["volumes"]), len(mounts))
+        self.assertEqual({Path(v["source"]).relative_to(self.project.resolve()).as_posix(): v["target"]
+                          for v in service["volumes"]}, mounts)
+        # Compose 2.40 emits bind: {} for an explicit false. Compose 5 retains
+        # the boolean. Check the YAML too so omitting the option cannot pass.
+        self.assertEqual(re.findall(r"create_host_path:\s*(\w+)", yaml), ["false"] * len(mounts))
+        for volume in service["volumes"]:
+            self.assertEqual(volume["type"], "bind")
+            self.assertIs(volume["bind"].get("create_host_path", False), False)
