@@ -20,7 +20,7 @@ import deployment from '../.vitepress/generated/deployment.json'
 
 ## 准备绑定目录 {#prepare}
 
-四处绑定都禁止自动建目录。**只在全新的普通 Linux Docker 项目中执行一次**。进入 `compose.yaml` 所在的真实目录，以有本机 Docker 权限和 sudo 权限的用户运行。脚本不创建密码，不需要 `init.sh` 或 `.env`。遇到已有文件、链接、其他数据或执行中断时，保留现场核对，切勿清空目录重试。
+四处绑定都禁止自动建目录。**只在全新的普通 Linux Docker 项目中执行一次**。进入 `compose.yaml` 所在的真实目录，以 root 或有本机 Docker 和 sudo 权限的用户运行。请使用上方模板的相对路径和本机 Unix socket，不要带入其他项目的 Compose 环境变量。脚本不创建密码，不需要 `init.sh` 或 `.env`。遇到已有文件、链接、其他数据或执行中断时，保留现场核对，切勿清空目录重试。
 
 ```sh
 sh -eu <<'SH'
@@ -34,20 +34,34 @@ for path in ./* ./.[!.]* ./..?*; do
     exit 1
   fi
 done
+[ -z "${COMPOSE_FILE:-}${COMPOSE_PROJECT_NAME:-}" ] ||
+  { echo '请先核对并移除其他项目的 Compose 环境变量' >&2; exit 1; }
+endpoint=${DOCKER_HOST:-}
+if [ -n "${DOCKER_CONTEXT:-}" ] || [ -z "$endpoint" ]; then
+  endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}')
+fi
+case "$endpoint" in
+  unix://*) ;;
+  *) echo '请在 Docker 宿主机使用本机 Unix socket' >&2; exit 1 ;;
+esac
 docker compose -f compose.yaml config -q
 security=$(docker info --format '{{json .SecurityOptions}}')
 case "$security" in
   *rootless*|*userns*) echo '请按宿主 UID/GID 映射准备目录' >&2; exit 1 ;;
 esac
+existing=$(docker compose -f compose.yaml ps -aq)
+[ -z "$existing" ] || { echo '已有同名项目，请核对容器和目录' >&2; exit 1; }
+if [ "$(id -u)" -ne 0 ]; then sudo -v; fi
 mkdir config
 mkdir data
 mkdir data/runtime
 mkdir logs
-sudo chown 10001:10001 data/runtime config logs data
+set -- chown 10001:10001 data/runtime config logs data
+if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi
 SH
 ```
 
-以 root 操作时可省略 `sudo`。rootless Docker 或启用了 user namespace 的主机，请管理员先[核对映射](./troubleshooting#容器无法读取配置)，按容器 `10001:10001` 对应的**宿主** UID/GID 创建上面四个 `0700` 目录，不要直接套用宿主 `10001`。
+rootless Docker 或启用了 user namespace 的主机，请管理员先[核对映射](./troubleshooting#容器无法读取配置)，按容器 `10001:10001` 对应的**宿主** UID/GID 创建上面四个 `0700` 目录，不要直接套用宿主 `10001`。
 
 **宝塔、1Panel 或 Portainer（Docker Standalone）** 用户先保存项目，不要立即启动。让宿主机管理员确认面板实际解析的项目目录、绑定源路径和映射，在 Docker 主机上完成相同的建目录与授权。面板另存了项目文件时不要对它的管理目录执行上面的脚本。无法确认相对路径时，逐个填写已准备好的绝对源路径。
 

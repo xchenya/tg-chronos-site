@@ -32,6 +32,7 @@
 ```sh
 (
   set -eu
+  if [ "$(id -u)" -ne 0 ]; then sudo -v; fi
   docker compose stop
   running=$(docker compose ps -q)
   [ -z "$running" ] || { echo '项目仍在运行' >&2; exit 1; }
@@ -48,7 +49,10 @@ if grep -q 'TG_CHRONOS_IMAGE' compose.yaml || [ -e init.sh ]; then
   file config/config.env
   for path in data/database data/sessions data/backups; do directory "$path"; done
 fi
-if [ -e .env ] || [ -L .env ]; then file .env; set -- "$@" .env; fi
+if [ -e .env ] || [ -L .env ]; then
+  [ -f .env ] && [ ! -L .env ] || fail .env
+  set -- "$@" .env
+fi
 if grep -q 'TG_CHRONOS_RUNTIME_DIR' compose.yaml; then directory data/runtime; fi
 link=$(find config data logs -type l -print -quit)
 [ -z "$link" ] || fail "$link"

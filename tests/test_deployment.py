@@ -42,10 +42,13 @@ class DeploymentTests(unittest.TestCase):
         self.bin.mkdir()
         self.env = dict(PATH=f"{self.bin}:{os.environ['PATH']}", HOME=str(self.root))
         # Never elevate, change ownership, contact a daemon or touch a real project.
-        self.stub("sudo", 'if [ "$1" = -v ]; then exit 0; fi\nexec "$@"')
+        self.stub("sudo", 'if [ "$1" = -v ]; then exit "${SUDO_STATUS:-0}"; fi\nexec "$@"')
+        self.stub("id", 'test "$1" = -u && echo 501')
         self.stub("chown", 'test "$1" = 10001:10001 || exit 1\necho "$@" >> "$HOME/owners"')
         self.stub("docker", """case "$*" in
+    "context inspect --format "*) echo "${ENDPOINT:-unix:///var/run/docker.sock}" ;;
     "compose -f compose.yaml config -q") exit 0 ;;
+    "compose -f compose.yaml ps -aq") echo "${EXISTING:-}" ;;
     "info --format "*) echo "${SECURITY:-[]}" ;;
     "compose stop") exit "${STOP_STATUS:-0}" ;;
     "compose ps -q") echo "${RUNNING:-}" ;;
@@ -106,6 +109,18 @@ esac""")
         self.shell(prepare, success=False)
         self.assertFalse((self.root / "owners").exists())
 
+    def test_manual_stops_before_creating_paths_in_wrong_project(self):
+        prepare = self.manual()
+        original = tree(self.project)
+        for overrides in ({"EXISTING": "stopped-container"}, {"SUDO_STATUS": "1"},
+                          {"COMPOSE_FILE": "../another.yaml"}, {"COMPOSE_PROJECT_NAME": "old"},
+                          {"DOCKER_HOST": "tcp://example.invalid:2376"},
+                          {"DOCKER_CONTEXT": "remote", "ENDPOINT": "ssh://example.invalid"}):
+            with self.subTest(overrides=overrides):
+                self.shell(prepare, success=False, **overrides)
+                self.assertEqual(original, tree(self.project))
+                self.assertFalse((self.root / "owners").exists())
+
     def test_zip_init_stops_before_changes(self):
         shutil.copytree(TEMPLATES, self.project, dirs_exist_ok=True)
         command = "sh init.sh"
@@ -153,13 +168,13 @@ esac""")
             path = self.project / name
             path.write_text("synthetic")
             path.chmod(0o600)
-        for has_env in (False, True):
-            with self.subTest(env=has_env):
-                if has_env:
-                    (self.project / ".env").write_text("PORT=18765\n")
+        for index, env in enumerate((None, "", "PORT=18765\n")):
+            with self.subTest(env=env):
+                if env is not None:
+                    (self.project / ".env").write_text(env)
                 self.round_trip()
                 restored, = self.root.glob("chronos-restore-*")
-                restored.rename(self.root / f"verified-{has_env}")
+                restored.rename(self.root / f"verified-{index}")
 
     def test_missing_files_or_live_instance_fail_closed(self):
         self.shell(self.manual())
