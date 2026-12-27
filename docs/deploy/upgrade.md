@@ -20,7 +20,7 @@ pageClass: deployment-guide
 
 ### 先核对运行目录 {#beta6-runtime}
 
-1. 对照 `docker compose config` 与[原容器的真实挂载](./backup#停机备份)，记录旧镜像摘要和应用版本。Alpha.21、Beta.1 至 Beta.4 的初版固定 ZIP 都没有独立的 `./data/runtime` 绑定，Beta.6 的固定 ZIP 有。仅绑定整个 `/data` 也不会自动把运行目录挂到另一个目标路径。
+1. 对照 `docker compose config` 与[原容器的真实挂载](./backup#停机备份)，记录旧镜像摘要和应用版本。Alpha.21 的初版和修订 2、Beta.1 至 Beta.4 的初版固定 ZIP 都没有独立的 `./data/runtime` 绑定，Beta.6 的固定 ZIP 有。仅绑定整个 `/data` 也不会自动把运行目录挂到另一个目标路径。
 2. 暂停入口与派发，排空在途操作。停止原实例并核验[完整快照](./backup#项目目录备份与恢复)，包括原有载荷、配置、密钥、Session、数据库及辅助文件。已有运行数据或其他挂载时，先核对来源与兼容性，避免新绑定遮住原数据。不要在旧目录解压覆盖、运行安装器或重新初始化。
 3. 只有确认原来没有运行数据、`data` 是实际项目中的普通目录且 `data/runtime` 缺失时，才在**已停机的副本**中创建。普通 Linux 可用以下命令。映射环境按[宿主映射](./troubleshooting#容器无法读取配置)授权。已有目录请核对并保留，遇到链接或路径不符先停止。
 
