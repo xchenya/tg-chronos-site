@@ -28,7 +28,7 @@ import deployment from '../.vitepress/generated/deployment.json'
 
 默认安装到 `/opt/tg-chronos`，端口为 `8765`。如需自定义，请在上面 `sudo sh ./install.sh` **这一行**末尾添加 `--dir /绝对路径 --port 其他端口`。目录须尚不存在，端口须空闲。以 root 登录时可省略 sudo。加 `--source github` 或 `--source cloudflare` 可切换后续发行信息、版本化安装器和 ZIP 的来源，最初两次下载仍使用命令中的地址。
 
-安装器会检查依赖、空间和端口，生成独立管理员密码，并在启动后检查健康状态。Alpha.21 初版在初始化后、拉取镜像前检查同名项目，包括已停止的容器。若发生冲突，请保留新目录并核对原实例，勿在新目录直接启动。已有安装请走[升级流程](./upgrade)。
+安装器会检查依赖、空间和端口，生成独立管理员密码，并在启动后检查健康状态。Alpha.21 初版和修订 2 都在初始化后、拉取镜像前检查同名项目，包括已停止的容器。若发生冲突，请保留新目录并核对原实例，勿在新目录直接启动。已有安装请走[升级流程](./upgrade)。
 
 <DeploymentDownload kind="installer" />
 
@@ -50,7 +50,9 @@ import deployment from '../.vitepress/generated/deployment.json'
 
 在普通 Linux Docker 主机上准备 unzip、OpenSSL、curl、coreutils 和 sudo。将 ZIP 与对应校验文件放在同一个受保护的新目录中。下面以推荐版为例，使用其他版本时将第一行换成实际文件名。仅在新解压的完整包内运行一次 `init.sh`，它依赖 `.env.example` 和 `config/config.env.example`。
 
-::: warning 旧包只能在全新目录初始化
+[Alpha.21 修订 2](/releases#v0-9-5-alpha-21) 会在写入前核对 `compose.yaml` 和两个示例文件。若模板缺失、内容异常或 `config` 中有额外文件或目录，初始化会停止。请保留原目录，重新校验并解压到新目录。手动安装时请在初始化后修改 `.env`，不要预先改写模板。
+
+::: warning 使用初版包时请特别注意
 Alpha.21 和 Beta.6 初版会检查已有的 `.env`、`config/config.env`、`config/webui-password`、`data` 和 `logs`。但缺少 `compose.yaml` 时仍可能提示初始化完成，`config` 中混入的其他文件也会被递归更改属主。请勿合并旧配置、覆盖解压或在失败目录重试。滚动 ZIP 的额外模板和目录检查不会补到已发布的固定包中。
 :::
 
