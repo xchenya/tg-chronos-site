@@ -106,6 +106,27 @@ def checked_artifacts(version, revision, image, expected, directory=DOWNLOADS):
     return paths
 
 
+def alpha21_r2(bundle, image):
+    """Keep Alpha.21's five mounts and update policy independent of rolling templates."""
+    version = "v0.9.5-alpha.21"
+    original = {
+        "zip": "bfc3d1b70da0fdaed5fb0ef5fe888425f33317ea5632abd9b00781294da0ea39",
+        "installer": "2009fb8ca20decd9bb088b07dff11b65c96200c4a566024c84e44ee067b6970d",
+    }
+    paths = checked_artifacts(version, 1, image, original)
+    init = (ROOT / "scripts/alpha21-r2/init.sh").read_bytes()
+    output = BytesIO()
+    with ZipFile(paths["zip"]) as source, ZipFile(output, "w") as target:
+        for entry in source.infolist():
+            data = init if entry.filename == "tg-chronos-deploy/init.sh" else source.read(entry)
+            target.writestr(entry, data)
+    data = output.getvalue()
+    installer = (paths["installer"].read_bytes()
+                 .replace(paths["zip"].name.encode(), bundle.name.encode())
+                 .replace(original["zip"].encode(), hashlib.sha256(data).hexdigest().encode()))
+    return data, installer
+
+
 def create_revision(release, image, catalog):
     version = release["version"]
     revision = release.get("bundleRevision", 1)
@@ -114,13 +135,17 @@ def create_revision(release, image, catalog):
         staging = Path(temporary)
         paths = artifact_paths(version, revision, staging)
         bundle = paths["zip"]
-        data = bundle_bytes(version, image)
+        if (version, revision) == ("v0.9.5-alpha.21", 2):
+            data, installer = alpha21_r2(bundle, image)
+        else:
+            data = bundle_bytes(version, image)
+            installer = (with_sites(render("install.sh", version, image))
+                         .replace("@PLATFORMS@", " ".join(release["platforms"]))
+                         .replace("@BUNDLE@", bundle.name)
+                         .replace("@BUNDLE_SHA256@", hashlib.sha256(data).hexdigest())
+                         .encode("utf-8"))
         write_download(bundle, data)
-        installer = (with_sites(render("install.sh", version, image))
-                     .replace("@PLATFORMS@", " ".join(release["platforms"]))
-                     .replace("@BUNDLE@", bundle.name)
-                     .replace("@BUNDLE_SHA256@", hashlib.sha256(data).hexdigest()))
-        write_download(paths["installer"], installer.encode("utf-8"))
+        write_download(paths["installer"], installer)
         hashes = {key: hashlib.sha256(path.read_bytes()).hexdigest() for key, path in paths.items()}
         checked_artifacts(version, revision, image, hashes, staging)
         catalog.setdefault(version, []).append(hashes)

@@ -116,6 +116,39 @@ with patch('urllib.request.urlopen', side_effect=AssertionError('unexpected netw
         self.prepare()
         self.assertEqual(frozen, self.original_files())
 
+    def test_alpha21_r2_changes_only_init_and_installer_references(self):
+        version = "v0.9.5-alpha.21"
+        record = next(r for r in self.manifest["releases"] if r["version"] == version)
+        before = self.original_files()
+        if record.get("bundleRevision", 1) == 1:
+            record["bundleRevision"] = 2
+            self.save()
+            self.prepare(success=False)
+            # Neither a changing rolling template nor a newer installer may leak into r2.
+            for name in ("compose.yaml", "init.sh", "install.sh"):
+                (self.root / "tg-chronos-deploy" / name).write_text("rolling only")
+            self.prepare("--archive-version", version)
+        self.prepare("--verify-archives")
+        self.assertFalse(before.items() - self.original_files().items())
+        first = self.downloads / f"tg-chronos-deploy-{version}.zip"
+        second = self.downloads / f"tg-chronos-deploy-{version}-r2.zip"
+        with ZipFile(first) as old, ZipFile(second) as new:
+            self.assertEqual(old.namelist(), new.namelist())
+            for name in old.namelist():
+                a, b = old.getinfo(name), new.getinfo(name)
+                self.assertEqual((a.external_attr, a.date_time, a.compress_type),
+                                 (b.external_attr, b.date_time, b.compress_type))
+                if name == "tg-chronos-deploy/init.sh":
+                    self.assertNotEqual(old.read(name), new.read(name))
+                    self.assertEqual(new.read(name), (self.root / "scripts/alpha21-r2/init.sh").read_bytes())
+                else:
+                    self.assertEqual(old.read(name), new.read(name))
+        installer = (self.downloads / f"tg-chronos-install-{version}.sh").read_bytes()
+        expected = installer.replace(first.name.encode(), second.name.encode()).replace(
+            hashlib.sha256(first.read_bytes()).hexdigest().encode(),
+            hashlib.sha256(second.read_bytes()).hexdigest().encode())
+        self.assertEqual((self.downloads / f"tg-chronos-install-{version}-r2.sh").read_bytes(), expected)
+
     def test_sync_new_release_replay_and_reproducibility(self):
         record = self.public_record("v99.0.0-beta.1", "Beta", "2020-01-01T00:00:00Z")
         original = self.original_files()

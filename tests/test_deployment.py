@@ -155,6 +155,55 @@ esac""")
         self.shell(command, success=False)
         self.assertEqual(before, tree(self.project))
 
+    def test_alpha21_r2_preflight_and_installer_port(self):
+        with ZipFile(DOWNLOADS / "tg-chronos-deploy-v0.9.5-alpha.21.zip") as archive:
+            archive.extractall(self.root)
+        self.project = self.root / "tg-chronos-deploy"
+        shutil.copyfile(ROOT / "scripts/alpha21-r2/init.sh", self.project / "init.sh")
+
+        def stops():
+            before = tree(self.project)
+            result = self.shell("sh init.sh", success=False)
+            self.assertTrue(result.stderr)
+            self.assertNotIn("初始化完成", result.stdout)
+            self.assertEqual(tree(self.project), before)
+            self.assertFalse((self.root / "owners").exists())
+
+        for name in ("compose.yaml", ".env.example", "config/config.env.example"):
+            path = self.project / name
+            saved = path.rename(self.root / "original")
+            stops()
+            path.symlink_to(saved)
+            stops()
+            path.unlink()
+            path.touch()
+            stops()
+            path.write_text("truncated")
+            stops()
+            saved.replace(path)
+        for name in ("config/unrelated", "config/.hidden", "config/..entry", "config/webui-password", ".env"):
+            path = self.project / name
+            path.write_text("keep")
+            stops()
+            path.unlink()
+        for name in ("config/subdir", "data", "logs"):
+            path = self.project / name
+            path.mkdir()
+            stops()
+            path.rmdir()
+        env = self.project / ".env.example"
+        env.write_text(env.read_text().replace("PORT=8765", "PORT=19876"))
+        original = tree(self.project)
+        self.shell("sh init.sh")
+        self.assertIn("TG_CHRONOS_PORT=19876\n", (self.project / ".env").read_text())
+        self.assertFalse((self.project / "data/runtime").exists())
+        self.assertNotIn("config.env.example", (self.root / "owners").read_text())
+        after = tree(self.project)
+        for name in original.keys() - {"config"}:
+            self.assertEqual(original[name], after[name])
+        self.shell("sh init.sh", success=False)
+        self.assertEqual(tree(self.project), after)
+
     def test_initial_fixed_zips_have_narrower_guards(self):
         # These are the immutable initial revisions, even after a future alias switch.
         self.stub("chown", 'printf "%s\\n" "$*" >> "$HOME/owners"')
