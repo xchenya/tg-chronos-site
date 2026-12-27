@@ -44,6 +44,8 @@ git diff --exit-code -- releases.json release-archives.json docs/public/deploy/
 
 使用 VitePress 的无内置字体主题和系统字体。站内跳转按需加载目标页面，避免在首次访问时预取整栏文档。Cloudflare 的长缓存只用于 `/assets/` 下带内容哈希的文件。永久下载入口、指针与配套校验文件仍须重新验证。
 
+VitePress 1.6.4 按页面渲染完成的先后顺序分配本地搜索索引 ID。当前站点使用 `buildConcurrency: 1` 保持索引和引用它的脚本在相同输入下稳定。页面规模增长时，可比较同一目标连续构建的时间与 `assets/chunks/` 文件名后再调整。代码组选项卡的内部 ID 仍可能变化，整站 HTML 不适合用作发行包的字节校验依据。
+
 比较同一平台的两份本地构建时，把以下示例路径换成实际目录。只使用可信的本地构建，分词测试会执行 VitePress 序列化的分词回调。`before/docs` 为用于两次分词的同一份 Markdown 语料。
 
 ```sh

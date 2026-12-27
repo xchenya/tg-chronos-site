@@ -19,6 +19,9 @@ export default defineConfig({
   description: '准点 · 自托管的 Telegram 个人账号工作台',
   base,
   cleanUrls: cloudflare,
+  // VitePress assigns search IDs in render completion order. Keep this small
+  // site's index and the chunks that import it stable on unchanged builds.
+  buildConcurrency: 1,
   // Avoid fetching every visible sidebar and release link before navigation.
   router: { prefetchLinks: false },
   head: [
