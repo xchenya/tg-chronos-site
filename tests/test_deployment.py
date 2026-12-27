@@ -121,11 +121,17 @@ esac""")
                 self.assertEqual(original, tree(self.project))
                 self.assertFalse((self.root / "owners").exists())
 
-    def test_rolling_zip_init_stops_before_changes(self):
-        # Exercise the generated rolling download, including hidden template files.
-        with ZipFile(DOWNLOADS / "tg-chronos-deploy-alpha.zip") as archive:
-            archive.extractall(self.root / "rolling")
-        self.project = self.root / "rolling/tg-chronos-deploy"
+    def test_zip_init_stops_before_changes(self):
+        rolling = DOWNLOADS / "tg-chronos-deploy-alpha.zip"
+        releases = json.loads((ROOT / "releases.json").read_text())["releases"]
+        if any(release.get("rollingTag") == "alpha" for release in releases):
+            with ZipFile(rolling) as archive:
+                archive.extractall(self.root / "rolling")
+            self.project = self.root / "rolling/tg-chronos-deploy"
+        else:
+            # Without a rolling download, retain coverage of the next ZIP template.
+            self.assertFalse(rolling.exists())
+            shutil.copytree(TEMPLATES, self.project, dirs_exist_ok=True)
         command = "sh init.sh"
         for name in (".env.example", "config/config.env.example", "compose.yaml"):
             path = self.project / name
