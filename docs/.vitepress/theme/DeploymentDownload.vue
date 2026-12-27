@@ -18,7 +18,7 @@ const file = computed(() => {
 <template>
   <div v-if="file" class="deployment-download">
     <a class="deployment-button" :href="file" download>{{ labels[kind] }}</a>
-    <a :href="`${file}.sha256`" download>SHA-256 校验文件</a>
+    <a :href="`${file}.sha256`" :aria-label="`${labels[kind]}的 SHA-256 校验文件`" download>SHA-256 校验文件</a>
   </div>
 </template>
 
@@ -27,14 +27,20 @@ const file = computed(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px 20px;
-  margin: 20px 0 8px;
+  gap: 6px 20px;
+  margin: 16px 0 24px;
+}
+
+.deployment-download a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Keep the button colors in VitePress details and other custom blocks. */
 a.deployment-button:any-link {
-  display: inline-block;
-  padding: 7px 16px;
+  padding: 8px 18px;
   border-radius: 8px;
   color: var(--vp-button-brand-text);
   background-color: var(--vp-button-brand-bg);
@@ -56,5 +62,11 @@ a.deployment-button:any-link:active {
 a.deployment-button:any-link:focus-visible {
   outline: 2px solid var(--vp-c-brand-1);
   outline-offset: 3px;
+}
+
+@media (max-width: 479px) {
+  .deployment-download a {
+    width: 100%;
+  }
 }
 </style>

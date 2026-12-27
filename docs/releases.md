@@ -1,8 +1,12 @@
+<script setup>
+import VersionLinks from './.vitepress/theme/VersionLinks.vue'
+</script>
+
 # 发行记录
 
-此处记录已公开发行并核对镜像摘要的 Docker Hub 版本。新装使用[当前部署包](/deploy/)，升级和回退使用[手动流程](/deploy/upgrade)。
+<VersionLinks />
 
-已有实例准备使用 Beta.6 时请先看 [Beta.6 镜像过渡指南](/deploy/upgrade#beta6-bootstrap)。
+新装可用[默认安装包](/deploy/)。指定版本请核对渠道、固定摘要和已知限制，下载配套的文件和 SHA-256。旧版仅列出实际发布过的文件。已有实例请先看[升级与回退](/deploy/upgrade)。
 
 <!--@include: .vitepress/generated/releases.md-->
 

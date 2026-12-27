@@ -14,7 +14,7 @@ import deployment from '../.vitepress/generated/deployment.json'
 
 在本机创建只有管理员能访问的新目录（`0700`），以独立的 Compose 项目名命名，例如 `chronos-home`。把下面的内容保存为其中唯一的文件 `compose.yaml`。确认没有同名项目，`127.0.0.1:8765` 未占用。多个实例须使用不同的目录、项目名和宿主端口。
 
-示例镜像为 <code>{{ deployment.composeTag }}</code>。要复现指定版本，复制[发行记录](/releases)中的完整固定摘要替换 `image`。
+示例使用<span v-if="deployment.rollingTag">滚动标签</span><span v-else>版本标签</span> <code>{{ deployment.composeTag }}</code>。<span v-if="deployment.rollingTag">每次拉取时，实际镜像可能改变。</span>要复现指定版本，复制[发行记录](/releases)中的完整固定摘要替换 `image`。
 
 <!--@include: ../.vitepress/generated/manual.md-->
 

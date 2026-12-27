@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { chromium } from 'playwright'
+import manifest from '../releases.json' with { type: 'json' }
+import { preview } from './preview.mjs'
+
+const [target, dist = 'docs/.vitepress/dist'] = process.argv.slice(2)
+const server = await preview(target, dist)
+const suffix = target === 'github' ? '.html' : ''
+const current = manifest.releases.find(r => r.version === manifest.current)
+const latest = manifest.releases.toSorted((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))[0]
+const versions = [...new Set([latest, current])]
+const browser = await chromium.launch()
+const errors = []
+
+function anchor(record) {
+  return record.anchor ?? record.version.replaceAll('.', '-')
+}
+
+function monitor(page) {
+  page.setDefaultTimeout(8000)
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => {
+    if (message.type() === 'error' || /hydration/i.test(message.text())) errors.push(message.text())
+  })
+  page.on('response', response => {
+    if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`)
+  })
+}
+
+async function fits(page) {
+  const outside = await page.evaluate(async () => {
+    await document.fonts.ready
+    const width = document.documentElement.clientWidth
+    const failures = []
+    if (document.documentElement.scrollWidth > width) failures.push('document')
+    const selector = '.VPNavBarTitle, .VPNavBarMenu a, .VPHero .action, .version-links a, ' +
+      '.deployment-download a, .archive-row a, .vp-doc pre, .vp-doc :not(pre) > code, .site-footer-links a'
+    for (const el of document.querySelectorAll(selector)) {
+      const box = el.getBoundingClientRect()
+      if (!box.width || el.closest('table')) continue
+      if (box.left < -1 || box.right > width + 1) failures.push(el.textContent.slice(0, 50))
+    }
+    for (const code of document.querySelectorAll('.vp-doc pre')) {
+      if (code.clientWidth && code.scrollWidth > code.clientWidth &&
+          !['auto', 'scroll'].includes(getComputedStyle(code).overflowX)) failures.push('clipped code')
+    }
+    return failures
+  })
+  assert.deepEqual(outside, [], `${page.url()} at ${page.viewportSize().width}px`)
+}
+
+async function theme(page, mode, dark) {
+  const mobile = page.viewportSize().width < 768
+  const menu = page.locator('.VPNavBarHamburger')
+  if (mobile) await menu.click()
+  const nav = page.locator(mobile ? '.VPNavScreen' : '.VPNavBarMenu')
+  assert.equal(await nav.locator('a:visible').count(), 5)
+  const select = page.locator('.theme-select:visible')
+  await select.selectOption(mode)
+  await page.waitForFunction(dark => document.documentElement.classList.contains('dark') === dark, dark)
+  if (mobile) {
+    await menu.click()
+    await page.locator('.VPNavScreen').waitFor({ state: 'hidden' })
+  }
+}
+
+async function contrast(button) {
+  const ratio = await button.evaluate(async el => {
+    await Promise.all(el.getAnimations().map(animation => animation.finished))
+    const luminance = rgb => {
+      const [r, g, b] = rgb.match(/\d+/g).map(n => Number(n) / 255)
+        .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const style = getComputedStyle(el)
+    const a = luminance(style.color)
+    const b = luminance(style.backgroundColor)
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+  })
+  assert.ok(ratio >= 4.5, `download contrast ${ratio}`)
+}
+
+async function download(page, link) {
+  const href = await link.evaluate(el => el.href)
+  assert.ok(href.startsWith(server.url))
+  const filename = href.slice(server.url.length)
+  const [file] = await Promise.all([page.waitForEvent('download'), link.click()])
+  assert.equal(file.suggestedFilename(), filename.split('/').pop())
+  const bytes = await readFile(await file.path())
+  assert.deepEqual(bytes, await readFile(resolve(dist, filename)))
+  await file.delete()
+}
+
+async function layout(width) {
+  const page = await browser.newPage({ viewport: { width, height: width === 320 ? 640 : 900 }, colorScheme: 'light' })
+  monitor(page)
+  try {
+    await page.goto(server.url)
+    await fits(page)
+    const choices = page.locator('.VPHero .version-links a')
+    assert.equal(await choices.count(), versions.length)
+    const actions = page.locator('.VPHero .actions a')
+    assert.deepEqual(await actions.allTextContents(), ['开始部署', '功能文档', '发行记录'])
+    for (const [index, record] of versions.entries()) {
+      const choice = choices.nth(index)
+      assert.ok((await choice.innerText()).includes(record.version))
+      assert.equal(await choice.evaluate(el => el.href), server.url + 'releases' + suffix + '#' + anchor(record))
+    }
+    await theme(page, 'dark', true)
+    await fits(page)
+    await theme(page, 'light', false)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await theme(page, 'auto', true)
+    await choices.last().click()
+    await page.locator('main h2[id="' + anchor(current) + '"]').waitFor()
+    await page.waitForFunction(id => location.hash === '#' + id, anchor(current))
+    await fits(page)
+    const history = page.locator('main .archive-row a[download]')
+    assert.ok(await history.count() > 0)
+    await page.locator('main details summary').first().click()
+    await fits(page)
+    if (width === 1440) await download(page, history.first())
+
+    await page.goto(server.url + 'deploy/')
+    const buttons = page.locator('a.deployment-button')
+    const hasAlpha = manifest.releases.some(r => r.rollingTag === 'alpha')
+    assert.equal(await buttons.count(), hasAlpha ? 3 : 2)
+    for (const mode of ['dark', 'light']) {
+      await theme(page, mode, mode === 'dark')
+      await fits(page)
+      const button = buttons.first()
+      await page.mouse.move(0, 0)
+      await contrast(button)
+      await button.hover()
+      await contrast(button)
+      await page.mouse.down()
+      await contrast(button)
+      await page.mouse.move(0, 0)
+      await page.mouse.up()
+      await button.focus()
+      await page.keyboard.press('Tab')
+      const focused = page.locator('.deployment-download a:focus-visible')
+      assert.equal(await focused.count(), 1)
+      assert.notEqual(await focused.evaluate(el => getComputedStyle(el).outlineStyle), 'none')
+    }
+    if (width === 390 || width === 1440) {
+      for (const link of await page.locator('.deployment-download a[download]').all()) {
+        await download(page, link)
+      }
+    }
+    for (const path of ['manual', 'backup', 'upgrade', 'configuration']) {
+      await page.goto(server.url + 'deploy/' + path + suffix)
+      await fits(page)
+    }
+    console.log(`${target} ${width}px: navigation, themes, release links, downloads and layout OK`)
+  } finally {
+    await page.close()
+  }
+}
+
+try {
+  for (const width of [320, 390, 768, 1440]) await layout(width)
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+  server.close()
+}

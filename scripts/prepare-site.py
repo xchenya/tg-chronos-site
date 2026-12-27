@@ -48,6 +48,7 @@ for release in manifest["releases"]:
 
 releases = {release["version"]: release for release in manifest["releases"]}
 current = releases[manifest["current"]]
+latest = max(releases.values(), key=lambda r: datetime.fromisoformat(r["publishedAt"].replace("Z", "+00:00")))
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--archive-version", choices=releases, help="Generate versioned files and print their names")
 args = parser.parse_args()
@@ -60,6 +61,23 @@ GENERATED.mkdir(parents=True, exist_ok=True)
 def render(filename, version, image):
     text = (DEPLOY / filename).read_text(encoding="utf-8")
     return text.replace("@IMAGE@", image).replace("@VERSION@", version)
+
+
+def release_anchor(record):
+    # Keep the original Markdown slugs, including the two short Alpha anchors.
+    return record.get("anchor", record["version"].replace(".", "-"))
+
+
+def version_links():
+    roles = [(latest, "最新发布"), (current, "默认安装")]
+    if latest == current:
+        roles = [(current, "最新发布 · 默认安装")]
+    page = "/releases" if source == "cloudflare" else "/releases.html"
+    return [
+        {"label": label, "version": record["version"], "channel": record["channel"],
+         "link": f"{page}#{release_anchor(record)}"}
+        for record, label in roles
+    ]
 
 
 def checksum_line(path):
@@ -158,10 +176,10 @@ else:
     alpha_bundle.with_name(f"{alpha_bundle.name}.sha256").unlink(missing_ok=True)
 
 dockerhub = repository.removeprefix("docker.io/")
-version = current["version"]
 image = f"{repository}@{current['digest']}"
 image_tag = f"{dockerhub}:{current['tag']}"
 compose_tag = f"{dockerhub}:{current.get('rollingTag', current['tag'])}"
+choices = version_links()
 
 (GENERATED / "deployment.json").write_text(
     json.dumps({
@@ -172,7 +190,9 @@ compose_tag = f"{dockerhub}:{current.get('rollingTag', current['tag'])}"
         },
         "tag": image_tag,
         "composeTag": compose_tag,
-    }) + "\n",
+        "rollingTag": current.get("rollingTag"),
+        "versions": choices,
+    }, ensure_ascii=False) + "\n",
     encoding="utf-8",
 )
 sections = []
@@ -184,12 +204,15 @@ for release in manifest["releases"]:
     channel = release["channel"]
     date = datetime.fromisoformat(release["publishedAt"].replace("Z", "+00:00"))
     date = date.astimezone(timezone(timedelta(hours=8)))
-    anchor = f" {{#{release['anchor']}}}" if "anchor" in release else ""
+    role = next((item["label"] for item in choices if item["version"] == version), None)
+    if release == current:
+        role = role.replace("默认安装", "推荐 · 默认安装")
+    badge = f' <span class="release-role">{role}</span>' if role else ""
     sections.extend([
-        f"## {version}{anchor}",
+        f"## {version} {{#{release_anchor(release)}}}",
         "",
         f"{date:%Y-%m-%d}（北京时间） · {channel} · "
-        + " / ".join(ARCHITECTURES[platform] for platform in platforms),
+        + " / ".join(ARCHITECTURES[platform] for platform in platforms) + badge,
         "",
         *[f"- {item}" for item in release["changes"]],
         "",
@@ -203,9 +226,14 @@ for release in manifest["releases"]:
         "",
         ":::",
         "",
-        "已知限制：" + "".join(release["limitations"]),
+        "**已知限制**",
+        "",
+        *[f"- {item}" for item in release["limitations"]],
         "",
     ])
+
+    if version == "v0.9.5-beta.6":
+        sections.extend(["[升级到 Beta.6 前检查挂载与兼容性](/deploy/upgrade#beta6-bootstrap)", ""])
 
     archive_links = []
     latest_revision = release.get("bundleRevision", 1)
@@ -217,9 +245,15 @@ for release in manifest["releases"]:
             if latest_revision > 1:
                 label += f"（修订 {revision}）" if revision > 1 else "（初版）"
             href = f"./deploy/{path.name}"
-            archive_links.append(f'- <a href="{href}" download>{label}</a> · <a href="{href}.sha256" download>SHA-256</a>')
+            archive_links.append(
+                f'<div class="archive-row"><a href="{href}" download aria-label="{version} {label}">{label}</a>'
+                f'<a href="{href}.sha256" download aria-label="{version} {label} SHA-256">SHA-256</a></div>'
+            )
     if archive_links:
-        sections.extend(["::: details 固定版本下载", "", *archive_links, "", ":::", ""])
+        if role:
+            sections.extend(["**固定版本下载**", "", *archive_links, ""])
+        else:
+            sections.extend(["::: details 固定版本下载", "", *archive_links, "", ":::", ""])
 
 (GENERATED / "releases.md").write_text("\n".join(sections), encoding="utf-8")
 (GENERATED / "image.md").write_text(f"```text\n{image}\n```\n", encoding="utf-8")
@@ -237,6 +271,6 @@ download_dir=$(mktemp -d) && (
     encoding="utf-8",
 )
 (GENERATED / "manual.md").write_text(
-    f"```yaml\n{render('compose.manual.yaml', version, compose_tag).rstrip()}\n```\n",
+    f"```yaml\n{render('compose.manual.yaml', current['version'], compose_tag).rstrip()}\n```\n",
     encoding="utf-8",
 )
