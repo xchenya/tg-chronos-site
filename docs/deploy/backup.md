@@ -1,50 +1,105 @@
 # 备份与恢复
 
+迁移、升级和回退都需要**完整停机快照和配套的固定镜像**。先记录「关于与更新」中的实际运行版本、应用载荷状态、项目名、端口及挂载。使用滚动标签时，不能用事后再次拉取的镜像代替原镜像。
+
 ## 停机备份
 
-完整的部署快照用于实例迁移和版本回退。记录当前固定镜像摘要，在维护窗口暂停入口和自动化、等在途业务结束，再停止容器。所有安装方式都归档项目目录中的绑定路径。
+以下步骤适用于官网的普通 Linux 本地绑定模板。用原部署用户进入实际项目目录。一键安装的目录若为 root 所有，先用 `sudo -i` 再进入，例如 `cd /opt/tg-chronos`，以 root 操作时可省略下文的 `sudo`。rootless 或用户命名空间环境请管理员按原映射操作，不能切换到另一台守护进程。
+
+关闭入口，暂停真实派发，等在途任务结束。核对下面输出的镜像 ID、仓库摘要和挂载，将匹配的 `仓库@sha256:…` 与快照编号一起保管。若有额外挂载、命名卷、外部环境文件、面板注入的参数或 Compose 覆盖文件，先补齐它们的备份和恢复方案，再继续。
 
 ```sh
-docker compose stop
-umask 077
-sudo tar -czpf "../tg-chronos-backup-$(date -u +%Y%m%dT%H%M%SZ).tar.gz" \
-  .env compose.yaml config data logs
+(
+  set -eu
+  cid=$(docker compose ps -aq chronos)
+  [ -n "$cid" ] || { echo '未找到原容器，请核对项目名和目录' >&2; exit 1; }
+  docker inspect --format '{{.Config.Image}} {{.Image}} {{json .Mounts}}' "$cid"
+  image=$(docker inspect --format '{{.Image}}' "$cid")
+  docker image inspect --format '{{json .RepoDigests}}' "$image"
+)
 ```
-
-仅备份时，归档完成后用 `docker compose up -d --wait --wait-timeout 90` 恢复服务。
-
-在受保护的目录中创建归档，尽快转存至加密备份介质并核验完整性。该归档包含管理员认证资料、API 凭据相关密钥、Telegram Session 和数据库。独立保存一份经验证的回退快照及对应镜像摘要。
 
 ## 项目目录备份与恢复 {#项目目录备份与恢复}
 
-在手动 Compose 项目目录中停止容器，直接归档 `config`、`data`、`logs` 和当前 `compose.yaml`。运行时更新状态位于 `data/runtime`，需要与其他目录一起保留。
+| 部署方式 | 必须保存的内容 |
+| --- | --- |
+| 仅复制 YAML | `compose.yaml`、`config`、`data`、`logs`。默认没有 `.env`，存在时一并保存 |
+| 一键安装或 ZIP | 同上，另须有 `.env`、`config/config.env` 以及数据库、Session 和备份目录 |
+| 使用运行目录的版本 | 连同整个 `data` 保存 `data/runtime`。旧包未配置此绑定时，按其原布局恢复 |
+
+确认上一步匹配后，在同一项目目录执行。上级目录要受信任且有足够空间。脚本在独立目录中写入归档与校验文件，连同密钥、管理员认证资料、Telegram Session、数据库和当时存在的 SQLite WAL / SHM 一并保存。不要把失败命令留下的半成品当作快照。
 
 ```sh
-docker compose stop
+(
+  set -eu
+  docker compose stop
+  running=$(docker compose ps -q)
+  [ -z "$running" ] || { echo '项目仍在运行' >&2; exit 1; }
+  sudo sh -eu <<'SH'
 umask 077
-tar -czpf "../tg-chronos-backup-$(date -u +%Y%m%dT%H%M%SZ).tar.gz" \
-  .env compose.yaml config data logs
+fail() { echo "停止备份，检查路径：$1" >&2; exit 1; }
+file() { [ -f "$1" ] && [ -s "$1" ] && [ ! -L "$1" ] || fail "$1"; }
+directory() { [ -d "$1" ] && [ ! -L "$1" ] || fail "$1"; }
+file compose.yaml
+for path in config data logs; do directory "$path"; done
+set -- compose.yaml config data logs
+if grep -q 'TG_CHRONOS_IMAGE' compose.yaml || [ -e init.sh ]; then
+  file .env
+  file config/config.env
+  for path in data/database data/sessions data/backups; do directory "$path"; done
+fi
+if [ -e .env ] || [ -L .env ]; then file .env; set -- "$@" .env; fi
+if grep -q 'TG_CHRONOS_RUNTIME_DIR' compose.yaml; then directory data/runtime; fi
+link=$(find config data logs -type l -print -quit)
+[ -z "$link" ] || fail "$link"
+snapshot=$(mktemp -d ../tg-chronos-backup-XXXXXXXX)
+tar --numeric-owner -czpf "$snapshot/project.tar.gz" "$@"
+cd "$snapshot"
+tar -tzf project.tar.gz >/dev/null
+sha256sum project.tar.gz > project.tar.gz.sha256
+sha256sum -c project.tar.gz.sha256
+pwd -P
+SH
+)
 ```
 
-恢复时使用同版本镜像、独立的新项目名和空闲端口。在首次启动应用前，将自己核验过的备份还原到新项目的空卷。
-
-```sh
-tar -xzpf /path/to/tg-chronos-backup.tar.gz --no-same-owner --no-overwrite-dir
-```
-
-启动后核对健康、管理员登录和数据。迁移时需先让原实例停止使用同一份 Telegram Session。
-
-## 应用内加密备份
-
-在「系统设置 → 备份」创建、验证或下载加密备份，按需设置定时保留。首次成功备份生成的 `config/backup-encryption.key` 需与归档分开离线保存。丢失密钥就无法解密。
-
-应用备份覆盖账号、Session 和支持的配置及业务数据库。日志、缓存和部分独立数据库需要通过完整的部署快照保护。WebUI 会话及可信设备凭据也不属于应用加密备份的迁移范围。
+记录最后输出的目录，尽快将快照和配套镜像信息保存到加密介质，另存校验值。错误时保持停机，查明缺失项或读取失败的原因，勿创建空文件凑齐清单。仅做备份时，核验和回读通过后，在**原项目**执行 `docker compose start` 恢复已有容器，检查健康再开放入口。继续升级时保持停机。
 
 ## 宿主机目录恢复 {#恢复}
 
-1. 在隔离位置验证归档，记录匹配的版本，保留故障实例的现状快照。
-2. 停止目标容器。将完整快照还原至独立空目录，保留数字 UID/GID、目录结构和权限，检查 `.env` 的固定镜像是否与快照匹配。隔离验证时使用另一个 `COMPOSE_PROJECT_NAME` 和空闲端口，避免操作原容器。
-3. 禁用真实派发并保留试运行。在与原实例隔离的情况下启动，先检查健康、管理员权限、设置和数据库。需要接入 Telegram 前，先确保旧实例已停止，避免同一份 Session 并行使用。
-4. 确认原版本能够读取数据，核对待处理任务与结果未知的操作，再恢复入口和必要的运行策略。
+1. 先停止候选实例，另存当前状态。如有新增有效写入或结果不明，保留现场交由维护人员核对，不能用旧快照覆盖。只解包自己创建且已与独立校验值核对的归档。
+2. 普通 Linux 由管理员在受保护终端用 `sudo -i`，进入上面输出的备份目录或它的受信任副本。运行以下命令，在同级**新空目录**恢复并保留数字属主和权限。不要重跑安装器或 `init.sh`。
+
+```sh
+(
+  set -eu
+  umask 077
+  sha256sum -c project.tar.gz.sha256
+  target=$(mktemp -d ../chronos-restore-XXXXXXXX)
+  tar --numeric-owner -xzpf project.tar.gz -C "$target"
+  cd "$target"
+  pwd -P
+  ls -ldn compose.yaml config data logs
+  if [ -e .env ]; then ls -ln .env; fi
+  if [ -d data/runtime ]; then ls -ldn data/runtime; fi
+)
+```
+
+3. 进入输出的新目录。核对 `config`、`data`、`logs`、已配置的 `data/runtime` 及子挂载与快照一致。普通 Linux 绑定目录应为 `10001:10001`、`0700`，凭据 `0600`。`.env` 由部署用户保管。异机或映射变化时先[核对 UID/GID](./troubleshooting#容器无法读取配置)。恢复演练必须隔离外部网络、Webhook 和 Telegram，禁用派发并保留试运行。
+4. 仅在恢复副本修改配置。给 `.env` 中的 `COMPOSE_PROJECT_NAME` 换一个未占用的项目名，纯 YAML 使用新目录名。检查没有旧的环境变量覆盖。将 `TG_CHRONOS_IMAGE` 或 YAML 的 `image` 固定为快照对应摘要，宿主端口改为独立空闲回环端口。用 `docker compose config` 核对项目名、镜像、端口和所有挂载均指向副本。确认无误后，在该目录按原权限启动，例如使用 `18765` 时执行以下命令。
+
+```sh
+docker compose up -d --wait --wait-timeout 90 &&
+docker compose ps &&
+curl --noproxy '*' -fsS --max-time 10 http://127.0.0.1:18765/healthz
+```
+
+5. 核对应用版本、运行目录、管理员登录、设置、账号、数据库、待处理任务和结果未知的操作，再决定是否切换。接入 Telegram 前必须确保原实例保持停止，严禁同一份 Session 并行使用。
+
+## 应用内加密备份
+
+在「系统设置 → 备份」创建、验证或下载加密备份，按需设置定时保留。首次成功备份生成的 `config/backup-encryption.key` 需与应用备份分开离线保存。丢失密钥就无法解密。
+
+应用备份覆盖账号、Session 和支持的配置及业务数据库。日志、缓存和部分独立数据库需要通过完整的部署快照保护。WebUI 会话及可信设备凭据也不属于应用加密备份的迁移范围。
 
 若只持有应用内加密备份，先在同版本的「系统设置 → 备份」使用试恢复验证，并从对应部署快照补齐未纳入备份的文件。

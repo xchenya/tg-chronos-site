@@ -6,7 +6,9 @@
 
 ## 容器无法读取配置
 
-用 `docker compose ps` 和 `docker compose logs --tail 100 chronos` 查看启动失败原因。确认项目目录中的 `config/`、`data/`、`data/runtime/` 和 `logs/` 已存在并归容器 UID/GID 10001 所需的宿主 UID/GID。普通 Linux Docker 使用 `10001:10001`。对于 rootless Docker 或用户命名空间映射，按该映射手动创建相同目录并授权，保留 `0700` 的目录和 `0600` 的凭据权限。
+1. `bind source path does not exist` 表示宿主绑定源缺失。用 `docker compose config` 在本机核对解析后的源路径，确认面板、Docker 主机和项目目录一致。配置校验成功不代表目录已经创建。新项目根据[仅 YAML](./manual#prepare)或[完整 ZIP](./#zip)分别准备。原有项目先查挂载和备份，避免在错误目录创建空数据。
+2. `Permission denied` 时，用 `docker compose ps -a` 和 `docker compose logs --tail 100 chronos` 核对报错路径。用 `sudo ls -ldn` 加上实际目录逐项检查属主和父目录访问权限。普通 Linux 的容器用户为 `10001:10001`，业务目录应为 `0700`，凭据为 `0600`。不要递归改整个项目、开放 `777` 或改用特权容器。
+3. `docker info` 的 `Security Options` 含 `rootless` 或 `userns` 时，由管理员按当前守护进程的 UID、GID 映射分别换算容器 ID 10001，核实宿主路径可遍历，再授权并在隔离目录确认可读写。参见 Docker 官方的 [Rootless 模式](https://docs.docker.com/engine/security/rootless/)和[用户命名空间映射](https://docs.docker.com/engine/security/userns-remap/)。不能确认映射时先停止操作。
 
 ## 端口占用
 
