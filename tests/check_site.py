@@ -210,7 +210,7 @@ def check_instructions(dist, base, suffix, deploy, release_page):
         if name == "configuration":
             assert f"{MANIFEST['repository']}@{current['digest']}" in page.sections["固定镜像"], page.url
         if name == "backup":
-            assert "创建时间、应用版本和验证状态" in page.sections[""], page.url
+            assert "创建时间、应用版本和验证状态" in page.sections["项目目录备份与恢复"], page.url
             assert page.url + "#应用内加密备份" in {unquote(link) for link in page.links["恢复"]}
             for text in ("待验证", "完整性和试恢复通过", "备份时单独记录的版本", "暂停切换"):
                 assert text in page.sections["应用内加密备份"], (page.url, text)
