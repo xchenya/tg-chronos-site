@@ -2,10 +2,12 @@
 import argparse
 import hashlib
 import json
+import re
+import xml.etree.ElementTree as ET
 from collections import defaultdict
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import unquote, urljoin, urlsplit
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,11 +26,38 @@ class Page(HTMLParser):
         self.section = ""
         self.heading = None
         self.in_main = False
+        self.in_footer = False
+        self.ids = set()
+        self.references = []
+        self.canonicals = []
+        self.icons = set()
+        self.nav = []
+        self.footer = []
+        self.h1 = 0
         self.feed(path.read_text(encoding="utf-8"))
         self.close()
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
+        classes = attrs.get("class", "").split()
+        if "id" in attrs:
+            self.ids.add(attrs["id"])
+        if tag == "footer" and "VPFooter" in classes:
+            self.in_footer = True
+        if tag == "h1":
+            self.h1 += 1
+        if tag == "link" and attrs.get("rel") == "canonical":
+            self.canonicals.append(attrs["href"])
+        elif tag in ("a", "link", "img", "script"):
+            href = attrs.get("href") or attrs.get("src")
+            if href:
+                self.references.append(href)
+                if attrs.get("rel") in ("icon", "apple-touch-icon"):
+                    self.icons.add(urlsplit(href).path)
+                if "VPNavBarMenuLink" in classes:
+                    self.nav.append(urljoin(self.url, href))
+                if self.in_footer:
+                    self.footer.append(urljoin(self.url, href))
         if tag == "main":
             self.in_main = True
         if not self.in_main:
@@ -45,6 +74,8 @@ class Page(HTMLParser):
             self.headings[self.heading] += data
 
     def handle_endtag(self, tag):
+        if tag == "footer":
+            self.in_footer = False
         if tag == "h2":
             self.heading = None
         if tag == "main":
@@ -134,6 +165,9 @@ def check_downloads(dist, target):
     installer = aliases[0].read_text()
     assert f"source='{target}'" in installer and f"site='{base}'" in installer
     deploy = Page(dist / "deploy/index.html", urljoin(base, "deploy/"))
+    install = deploy.sections["一键安装-推荐"]
+    for filename in ("install.sh", "install.sh.sha256"):
+        assert f"'{base}{filename}'" in install, (base, filename)
     for path in aliases:
         check = path.with_name(path.name + ".sha256")
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -143,11 +177,68 @@ def check_downloads(dist, target):
     print(f"{target}: verified {len(fixed)} fixed files, {len(aliases)} aliases and the installer pointer")
 
 
+def check_routes(dist, target):
+    base = TARGETS[target]
+    root = urlsplit(base)
+    suffix = ".html" if target == "github" else ""
+    pages = {}
+    for source in (ROOT / "docs").rglob("*.md"):
+        if ".vitepress" in source.parts:
+            continue
+        name = source.relative_to(ROOT / "docs").with_suffix(".html")
+        route = name.as_posix()
+        if name.name == "index.html":
+            route = route.removesuffix("index.html")
+        elif not suffix:
+            route = route.removesuffix(".html")
+        url = urljoin(base, route)
+        pages[urlsplit(url).path] = Page(dist / name, url)
+    sitemap = ET.parse(dist / "sitemap.xml")
+    locations = [element.text for element in sitemap.iterfind(".//{*}loc")]
+    assert sorted(locations) == sorted(p.url for p in pages.values()), "sitemap differs from canonical routes"
+    assert (dist / "404.html").is_file()
+    expected_icons = {root.path + name for name in (
+        "chronos.svg", "favicon.ico", "favicon-32.png", "apple-touch-icon.png")}
+    internal_hosts = {urlsplit(address).netloc for address in TARGETS.values()}
+    count = 0
+    for page in pages.values():
+        assert page.h1 == 1 and page.canonicals == [page.url], page.url
+        assert page.icons == expected_icons, page.url
+        assert page.nav == [base + path for path in ("", "deploy/", "wiki/", "releases" + suffix,
+                                                      "feedback" + suffix)], page.url
+        assert page.footer == [base + "third-party-notices.txt"] + [
+            base + name + suffix for name in ("disclaimer", "terms", "privacy")], page.url
+        for href in page.references:
+            ref = urlsplit(urljoin(page.url, href))
+            if ref.netloc not in internal_hosts:
+                continue
+            label = f"{page.url} -> {href}"
+            assert ref.netloc == root.netloc and ref.path.startswith(root.path), label
+            if ref.path in pages:
+                assert not ref.fragment or unquote(ref.fragment) in pages[ref.path].ids, label
+            else:
+                file = dist / unquote(ref.path.removeprefix(root.path))
+                assert file.suffix != ".html" and file.is_file(), label
+            count += 1
+    # Only fingerprinted assets may receive the long-lived Cloudflare cache rule.
+    for asset in (dist / "assets").rglob("*"):
+        if asset.is_file():
+            assert re.search(r"\.[\w-]{8}(?:\.lean)?\.(?:css|js|woff2)$", asset.name), asset
+    headers = (dist / "_headers").read_text()
+    assert "/assets/*\n  Cache-Control: public, max-age=31536000, immutable" in headers
+    for path in ("install.sh", "deploy/tg-chronos-deploy.zip", "deploy/tg-chronos-deploy-alpha.zip"):
+        for ending in ("", ".sha256"):
+            assert f"/{path}{ending}\n  Cache-Control: no-cache" in headers
+    assert "/deploy/current-installer.sha256\n  Cache-Control: no-cache" in headers
+    print(f"{target}: verified {len(pages)} canonical pages, sitemap and {count} local references")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=TARGETS)
     parser.add_argument("dist", nargs="?", type=Path, default=ROOT / "docs/.vitepress/dist")
     args = parser.parse_args()
+    check_routes(args.dist, args.target)
     check_downloads(args.dist, args.target)
     check_upgrade(args.dist, args.target)
     print(f"{args.target}: verified Beta.6 and historical Beta.4 upgrade destinations")

@@ -160,8 +160,75 @@ async function layout(width) {
   }
 }
 
+async function search(width, fallback = false) {
+  const mobile = width < 768
+  const page = await browser.newPage({
+    viewport: { width, height: mobile ? 780 : 900 }, isMobile: mobile, hasTouch: mobile
+  })
+  if (fallback) {
+    await page.addInitScript(() => { Object.defineProperty(Intl, 'Segmenter', { value: undefined }) })
+  }
+  monitor(page)
+  const queries = [
+    ['手动部署', 'deploy/manual', '手动-docker-compose'],
+    ['备份恢复', 'deploy/backup', '项目目录备份与恢复'],
+    ['Beta.6', 'releases', 'v0-9-5-beta-6'],
+    ['WebSocket', 'wiki/transport', 'websocket-与-http'],
+    ['Cron 签到', 'wiki/workflows', '设置签到计划']
+  ]
+  try {
+    await page.goto(server.url)
+    assert.equal(await page.locator('link[rel="prefetch"]').count(), 0)
+    assert.equal(await page.evaluate(() => performance.getEntriesByType('resource')
+      .some(entry => entry.name.includes('localSearchIndex') || entry.name.endsWith('.woff2'))), false)
+    const input = page.locator('#localsearch-input')
+    const result = page.locator('.VPLocalSearchBox .result').first()
+    const open = async () => {
+      if (mobile) await page.getByRole('button', { name: '搜索文档' }).tap()
+      else await page.keyboard.press('Control+k')
+      await input.waitFor()
+    }
+    await open()
+    await input.fill('备份')
+    await result.waitFor()
+    await page.getByTitle('清空搜索').click()
+    await result.waitFor({ state: 'hidden' })
+    assert.equal(await input.inputValue(), '')
+    await page.keyboard.press('Escape')
+    await input.waitFor({ state: 'hidden' })
+    for (const [text, route, hash] of queries) {
+      await open()
+      await input.fill(text)
+      await result.waitFor()
+      const href = new URL(await result.getAttribute('href'), server.url)
+      const expected = new URL(route + suffix + '#' + hash, server.url)
+      assert.equal(href.href, expected.href, `${text}: ${href} instead of ${expected}`)
+      const box = await result.boundingBox()
+      assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height, text)
+      if (mobile) await result.tap()
+      else {
+        await page.keyboard.press('ArrowDown')
+        await page.keyboard.press('ArrowUp')
+        await page.keyboard.press('Enter')
+      }
+      await input.waitFor({ state: 'hidden' })
+      await page.waitForURL(expected.href)
+      await page.waitForFunction(id => {
+        const rect = document.getElementById(id)?.getBoundingClientRect()
+        return rect && rect.top >= 0 && rect.bottom <= innerHeight
+      }, hash)
+    }
+    console.log(`${target} ${width}px: all five searches and landing headings OK (fallback=${fallback})`)
+  } finally {
+    await page.close()
+  }
+}
+
 try {
   for (const width of [320, 390, 768, 1440]) await layout(width)
+  await search(1440)
+  await search(390)
+  await search(320, true)
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

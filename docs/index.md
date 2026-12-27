@@ -4,7 +4,7 @@ title: 自托管的 Telegram 个人账号工作台
 hero:
   name: TG Chronos
   text: 自托管的 Telegram 个人账号工作台
-  tagline: 集中管理多账号会话、定时任务和群监听。先试运行，再启用自动化工作流。
+  tagline: 管理多个账号的会话、任务和群监听。<br>自动化工作流可先试运行，再启用。
   image:
     src: /chronos.svg
     alt: 准点时钟标识

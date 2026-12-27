@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress'
 
 import targets from '../../site-targets.json'
+import { tokenizeChinese } from './search'
 
 const cloudflare = process.env.CF_PAGES === '1'
 const hostname = targets[cloudflare ? 'cloudflare' : 'github']
@@ -18,6 +19,8 @@ export default defineConfig({
   description: '准点 · 自托管的 Telegram 个人账号工作台',
   base,
   cleanUrls: cloudflare,
+  // Avoid fetching every visible sidebar and release link before navigation.
+  router: { prefetchLinks: false },
   head: [
     ['link', { rel: 'icon', type: 'image/x-icon', sizes: '16x16 32x32 48x48', href: base + 'favicon.ico' }],
     ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: base + 'favicon-32.png' }],
@@ -108,20 +111,7 @@ export default defineConfig({
       provider: 'local',
       options: {
         miniSearch: {
-          options: {
-            tokenize: (value: string) => {
-              const segmenter = typeof Intl.Segmenter === 'function'
-                ? new Intl.Segmenter('zh-CN', { granularity: 'word' })
-                : undefined
-              return (value.match(/\p{Script=Han}+|[a-z0-9]+/giu) ?? []).flatMap((word) => {
-                if (!/\p{Script=Han}/u.test(word)) return [word]
-                const characters = Array.from(word)
-                const pairs = characters.slice(1).map((letter, index) => characters[index] + letter)
-                const segments = segmenter ? Array.from(segmenter.segment(word), (part) => part.segment) : []
-                return [...new Set([word, ...segments, ...pairs])]
-              })
-            }
-          },
+          options: { tokenize: tokenizeChinese },
           searchOptions: { combineWith: 'OR' }
         },
         locales: {

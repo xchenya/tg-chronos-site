@@ -36,11 +36,13 @@ jobs:
           npm run build
           python3 -m unittest discover -s tests -v
           python3 tests/check_site.py github
+          node tests/tokenizer.mjs
           node tests/browser.mjs github
       - name: Check Cloudflare Pages
         run: |
           CF_PAGES=1 npm run build
           python3 tests/check_site.py cloudflare
+          node tests/tokenizer.mjs
           node tests/browser.mjs cloudflare
       - name: Confirm build inputs are unchanged
         run: git diff --exit-code -- releases.json release-archives.json docs/public/deploy/

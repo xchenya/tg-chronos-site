@@ -26,15 +26,30 @@ python3 scripts/prepare-site.py --verify-archives
 npm run build
 python3 -m unittest discover -s tests -v
 python3 tests/check_site.py github
+node tests/tokenizer.mjs
 node tests/browser.mjs github
 CF_PAGES=1 npm run build
 python3 tests/check_site.py cloudflare
+node tests/tokenizer.mjs
 node tests/browser.mjs cloudflare
 git diff --check
 git diff --exit-code -- releases.json release-archives.json docs/public/deploy/
 ```
 
 第二次构建会替换第一次的 `dist`。先完成 GitHub 产物检查，或复制后把目录作为检查脚本的第二个参数传入。普通 PR 通过 `check-site.yml` 执行只读检查，不需要发布凭据，也不部署站点。
+
+## 加载与搜索性能
+
+使用 VitePress 的无内置字体主题和系统字体。站内跳转按需加载目标页面，避免在首次访问时预取整栏文档。Cloudflare 的长缓存只用于 `/assets/` 下带内容哈希的文件。永久下载入口、指针与配套校验文件仍须重新验证。
+
+比较同一平台的两份本地构建时，把以下示例路径换成实际目录。只使用可信的本地构建，分词测试会执行 VitePress 序列化的分词回调。`before/docs` 为用于两次分词的同一份 Markdown 语料。
+
+```sh
+node tests/tokenizer.mjs after/dist before/dist before/docs
+node tests/measure.mjs github before/dist after/dist
+```
+
+分词微基准先逐行核对输出，再交替运行七轮，每轮重复两遍。浏览器测试用本地未压缩 HTTP，首页统计包括 HTML 和必需资源，排除可选预取。公共 JS 是 app、theme 和 framework 三个共享文件的合计。搜索预热后，五组查询各做五次，报告从输入到首条结果进入渲染帧的中位数，包含主题防抖时间。这些数据只用于本机对比。
 
 ## 同步新发行
 
