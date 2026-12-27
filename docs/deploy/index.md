@@ -16,7 +16,7 @@ import deployment from '../.vitepress/generated/deployment.json'
 
 ## 一键安装（推荐）
 
-适用于本机普通 Linux Docker。每次执行时，安装脚本读取官网当前发行信息，校验版本化安装器和 ZIP，并按固定镜像摘要安装。Debian / Ubuntu 所需工具为 curl、unzip、OpenSSL、iproute2 与 coreutils。rootless 或启用用户命名空间映射的主机请用[手动方式](./manual#prepare)。
+适用于本机普通 Linux Docker。每次执行时，安装脚本读取官网当前发行信息，校验版本化安装器和 ZIP，并按固定镜像摘要安装。Debian / Ubuntu 所需工具为 curl、unzip、OpenSSL、iproute2、coreutils 与 diffutils（提供 `cmp`）。rootless 或启用用户命名空间映射的主机请用[手动方式](./manual#prepare)。
 
 <!--@include: ../.vitepress/generated/install.md-->
 
@@ -56,7 +56,9 @@ bundle=tg-chronos-deploy.zip
 )
 ```
 
-记录上一步输出的绝对路径，进入该项目目录。初始化脚本已经生成 `.env`、项目名和初始凭据，先确认回环端口空闲。多实例请编辑 `.env` 中的 `TG_CHRONOS_PORT` 并同步修改健康检查端口。
+初始化成功后，进入上一步输出的项目目录。检查 `.env` 中的 `COMPOSE_PROJECT_NAME` 和 `TG_CHRONOS_PORT`。Alpha.13 的历史包没有自动生成项目名，请先在 `.env` 中增加独立项目名，例如 `COMPOSE_PROJECT_NAME=chronos-alpha13`。每个实例须使用不同的项目名和空闲回环端口，修改端口后也要更新下方的健康检查命令。
+
+先在受保护终端查看 `docker compose config`，确认当前环境没有覆盖包内的镜像、端口和路径。运行 `docker compose ps -a`，如已有同名容器请停止操作并核对项目。仅在确认是新项目后执行以下命令。
 
 ```sh
 docker compose config -q &&

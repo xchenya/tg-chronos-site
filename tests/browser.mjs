@@ -165,7 +165,7 @@ async function layout(width) {
     await fits(page)
     const history = page.locator('main .archive-row a[download]')
     assert.ok(await history.count() > 0)
-    await page.locator('main details summary').first().click()
+    await page.locator('main details summary').filter({ hasText: '固定镜像摘要' }).first().click()
     await fits(page)
     if (width === 1440) await download(page, history.first())
 

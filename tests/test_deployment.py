@@ -193,12 +193,14 @@ esac""")
     def test_zip_snapshots_require_env_policy_and_bind_sources(self):
         # The immutable, older init scripts use chown -R on the extracted fixture.
         self.stub("chown", 'test "$1" = -R && test "$2" = 10001:10001')
-        for version in ("alpha.21", "beta.6"):
+        for version in ("alpha.13", "alpha.21", "beta.6"):
             with self.subTest(version=version):
                 with ZipFile(DOWNLOADS / f"tg-chronos-deploy-v0.9.5-{version}.zip") as archive:
                     archive.extractall(self.root / version)
                 self.project = self.root / version / "tg-chronos-deploy"
                 self.shell("sh init.sh")
+                self.assertEqual("COMPOSE_PROJECT_NAME=" in (self.project / ".env").read_text(),
+                                 version != "alpha.13")
                 self.assertEqual((self.project / "data/runtime").is_dir(), version == "beta.6")
                 for name in (".env", "config/config.env", "data/sessions", "data/database", "data/backups"):
                     path = self.project / name

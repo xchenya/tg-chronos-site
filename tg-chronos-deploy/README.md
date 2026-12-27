@@ -2,18 +2,15 @@
 
 在 Linux AMD64 或 ARM64 上准备 Docker Engine、Docker Compose v2、OpenSSL、curl 和解压工具。镜像由 Docker Hub 匿名分发。每位管理员使用独立实例、持久化目录和凭据。
 
-将 ZIP 解压到只有管理员可访问的空目录。进入 `tg-chronos-deploy` 后执行：
+在普通 Linux Docker 主机上核对配套 SHA-256，将 ZIP 解压到只有管理员可访问的空目录。进入新解压的 `tg-chronos-deploy` 目录，只运行一次 `sh init.sh`。失败时保留现场，不要继续启动或在旧目录重试。rootless 或用户命名空间映射环境请先查看[手动部署与授权](https://xchenya.github.io/tg-chronos-site/deploy/manual.html#prepare)。
+
+初始化需要 OpenSSL 和 sudo 或 root 权限。它生成独立的管理员密码和 Compose 项目名，将容器使用的目录交给 UID/GID `10001:10001`。在受保护终端用 `docker compose config` 核对镜像、项目名、挂载和端口。同一宿主部署多份实例时，在 `.env` 中为 `TG_CHRONOS_PORT` 分配不同的空闲回环端口，并相应修改下方命令。确认没有同名项目后启动。
 
 ```sh
-sh init.sh
-docker compose pull
-docker compose up -d --wait --wait-timeout 90
-curl -fsS http://127.0.0.1:8765/healthz
+docker compose pull &&
+docker compose up -d --wait --wait-timeout 90 &&
+curl --noproxy '*' -fsS --max-time 10 http://127.0.0.1:8765/healthz
 ```
-
-初始化脚本生成独立管理员密码，并将容器使用的目录交给 UID/GID `10001:10001`。普通用户运行脚本需要 sudo。若使用 rootless Docker 或用户命名空间映射，请按宿主映射为容器 UID/GID 10001 手工创建并授权目录。
-
-初始化生成独立 Compose 项目名。同一宿主部署多份实例时，请在启动前用 `.env` 中的 `TG_CHRONOS_PORT` 分配不同的回环端口。
 
 同机打开 `http://127.0.0.1:8765/`。远程服务器先在自己的电脑运行：
 

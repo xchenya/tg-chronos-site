@@ -9,7 +9,7 @@
 | `.env` | `TG_CHRONOS_BIND` / `TG_CHRONOS_PORT` | `127.0.0.1` / `8765`，仅宿主回环可达 |
 | `.env` | `TG_CHRONOS_PUBLIC_ORIGIN` | 使用域名时填写匹配证书和浏览器地址的完整 HTTPS 来源 |
 | `.env` | `TG_CHRONOS_TRUSTED_PROXIES` | 应用实际看到的可信代理 IP 或最小必要网段 |
-| `.env` | `COMPOSE_PROJECT_NAME` | 初始化生成的独立 Compose 项目名 |
+| `.env` | `COMPOSE_PROJECT_NAME` | 初始化生成的独立项目名，Alpha.13 需[自行指定](./#zip) |
 | `config/config.env` | `ENABLED` / `DRY_RUN` | `false` / `true`，停用自动化派发并开启试运行 |
 
 改动 `.env` 后，运行 `docker compose up -d --wait --wait-timeout 90` 使配置生效。修改运行策略文件后，在工作台空闲时重启容器并核对生效值。
